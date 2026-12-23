@@ -1,5 +1,7 @@
 # Patzercode
 
+[![Tests](https://github.com/Luki424/patzercode/actions/workflows/tests.yml/badge.svg?branch=main)](https://github.com/Luki424/patzercode/actions/workflows/tests.yml)
+
 **Ein kurzer Code, der menschliche Fehler selbst repariert.**
 
 *English: a 9-character code that repairs typical human errors (wrong, swapped, missing, extra or unreadable characters) instead of just rejecting them. The format is described in [SPEC.md](SPEC.md).*
@@ -35,10 +37,10 @@ Zum Ausprobieren gibt es `index.html`.
 | Doppelzeichen falsch (`77` statt `44`) | immer |
 | „dreizehn“ und „dreißig“ verhört (`13`/`30` bis `19`/`90`) | immer |
 | bis zu drei Zeichen unleserlich (`?`) | immer |
-| ein Zeichen zu viel | 100 % von 4.000 Tests |
-| ein Zeichen vergessen | 99,5 % von 3.600 Tests, sonst `unklar` |
+| ein Zeichen zu viel | über 99,9 %, sonst `unklar` |
+| ein Zeichen vergessen | etwa 99,5 %, sonst `unklar` |
 
-„Immer“ heißt: für jeden der gut eine Milliarde Codes, sofern es der einzige Fehler ist. `npm test` rechnet das nach.
+„Immer“ heißt: für jeden der gut eine Milliarde Codes, sofern es der einzige Fehler ist. `npm test` rechnet das nach und misst auch die beiden Quoten und die Zahlen unter „Grenzen“.
 
 ## Ortscode: ein Ort in neun Zeichen
 

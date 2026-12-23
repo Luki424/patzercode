@@ -1,0 +1,37 @@
+name: Tests
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  rechnung:
+    name: Rechnung (npm test)
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - run: npm test
+
+  seite:
+    name: Ortscode-Seite in Chrome, auch offline
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - run: mkdir bilder && node werkzeuge/browsertest.mjs bilder
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: bilder
+          path: bilder

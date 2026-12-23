@@ -8,15 +8,15 @@
 - `ortscode.js` macht aus Koordinaten in Deutschland einen Patzercode und zurück, `ort/` ist die Seite dazu (GPS, offline über `ort/sw.js`).
 - `npm test` muss immer grün sein. Es braucht nur Node, keine Pakete.
 - `npm run test:seite` prüft die Ortscode-Seite samt Offline-Betrieb und braucht ein installiertes Chrome.
+- Beides läuft bei jedem Push über GitHub Actions (`.github/workflows/tests.yml`).
 - `werkzeuge/suche.py` hat die Gewichte gefunden (Zufallssuche mit Zeitlimit).
 
 ## Regeln
 - Gewichte, Alphabet und Prüfwerte nicht ändern, ohne die Versionsnummer zu erhöhen. Bereits gedruckte Codes würden sonst ungültig.
 - Dasselbe gilt für Gebiet und Raster des Ortscodes.
 - Nach jeder Änderung an der Ortscode-Seite, `patzercode.js` oder `ortscode.js` die `KENNUNG` in `ort/sw.js` erneuern, sonst behalten Handys die alte Fassung. `npm test` nennt den neuen Wert.
-- Keine Aussage in der README ohne Test oder Quelle.
+- Keine Aussage in der README ohne Test oder Quelle. `test.js` prüft die Quoten aus der README.
 - Korrekturen immer zur Bestätigung anzeigen, nie stillschweigend übernehmen.
 
 ## Nächste Schritte
-1. Tests automatisch über GitHub Actions laufen lassen.
-2. Umsetzung in C++ für ESP32 mit denselben Prüfwerten, auch für den Ortscode.
+1. Umsetzung in C++ für ESP32 mit denselben Prüfwerten, auch für den Ortscode.
