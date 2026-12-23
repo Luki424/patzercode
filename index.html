@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Patzercode ausprobieren</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Ein Code aus neun Zeichen, der Tipp- und Hörfehler selbst repariert. Mach ihn kaputt und sieh zu.">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffd23f,#1b1705);--ink:light-dark(#17150c,#fff3c4);--sub:light-dark(#4d4416,#cdbf86);--karte:light-dark(#fff,#2b2610);--gut:light-dark(#0b6b3a,#7fe0a8);--frag:light-dark(#8a2f00,#ffb27a)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 system-ui,sans-serif}
+main{max-width:720px;margin:auto;padding:clamp(20px,5vw,48px) 16px 48px}
+h1{font-size:clamp(32px,8vw,52px);line-height:1.05;margin:0 0 8px;font-weight:800}
+p{margin:0 0 20px;max-width:60ch}
+.karte{background:var(--karte);border-radius:14px;padding:18px clamp(16px,4vw,28px);margin:0 0 16px}
+label,.l{display:block;font-size:15px;color:var(--sub);margin:0 0 4px}
+.c,input{font-family:ui-monospace,Menlo,Consolas,monospace;font-weight:700;font-size:clamp(27px,8.4vw,54px);letter-spacing:.02em;line-height:1.2}
+input{width:100%;padding:6px 10px;border:2px solid var(--ink);border-radius:10px;background:transparent;color:inherit}
+.b{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 16px}
+button{font:600 16px system-ui,sans-serif;min-height:46px;padding:0 16px;border:2px solid var(--ink);border-radius:10px;background:transparent;color:inherit;cursor:pointer}
+button:hover{background:var(--karte)}
+:focus-visible{outline:3px solid var(--gut);outline-offset:2px}
+#t{font-weight:600;margin-top:6px;color:var(--frag)}#t.gut{color:var(--gut)}
+a{color:inherit}
+</style>
+</head>
+<body>
+<main>
+<h1>Mach diesen Code kaputt</h1>
+<p>Neun Zeichen, die Tippfehler, Verhörer und Zahlendreher selbst reparieren. Alles läuft auf deinem Gerät.</p>
+<div class="karte"><span class="l">Richtiger Code</span><div class="c" id="o"></div></div>
+<div class="b"><button data-k="0">Vertippen</button><button data-k="1">Zwei vertauschen</button><button data-k="2">Eins vergessen</button><button data-k="3">Eins zu viel</button><button data-k="4">Drei unleserlich</button><button data-k="5">Neuer Code</button></div>
+<div class="karte"><label for="i">Was angekommen ist (zum Selbertippen)</label><input id="i" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="16"></div>
+<div class="karte"><span class="l">Gemeint ist</span><div class="c" id="n"></div><div id="t" aria-live="polite" aria-atomic="true"></div></div>
+<p><a href="https://github.com/Luki424/patzercode">Quelltext, Format und Grenzen auf GitHub</a></p>
+</main>
+<script src="patzercode.js"></script>
+<script>
+const $ = id => document.getElementById(id), Z = patzer.zeichen, R = n => Math.floor(Math.random() * n);
+const gruppen = t => t.slice(0, 3) + "-" + t.slice(3, 6) + "-" + t.slice(6);
+let o;
+function zeig() {
+  const r = patzer.decode($("i").value), g = r.code === o;
+  $("n").textContent = r.code || "– – –";
+  $("t").className = g ? "gut" : "";
+  $("t").textContent = r.status === "unklar" ? "Bitte neu eingeben: " + r.grund + "." : r.grund.charAt(0).toUpperCase() + r.grund.slice(1) + (g ? ". Original wiederhergestellt." : ". Das ist aber ein anderer Code.");
+}
+function kaputt(k) {
+  if (k === 5) { o = patzer.encode(R(1073741824)); $("o").textContent = $("i").value = o; return zeig(); }
+  const c = o.replace(/-/g, "").split(""); let i = R(8), z;
+  if (k === 0) { do z = Z[R(32)]; while (z === c[i]); c[i] = z; }
+  if (k === 1) { for (let t = 0; t < 30 && c[i] === c[i + 1]; t++) i = R(8); [c[i], c[i + 1]] = [c[i + 1], c[i]]; }
+  if (k === 2) c.splice(i, 1);
+  if (k === 3) c.splice(i, 0, Z[R(32)]);
+  if (k === 4) c.splice(R(7), 3, "?", "?", "?");
+  $("i").value = gruppen(c.join("")); zeig();
+}
+document.querySelectorAll(".b button").forEach(b => b.onclick = () => kaputt(+b.dataset.k));
+$("i").oninput = zeig; kaputt(5); kaputt(1);
+</script>
+</body>
+</html>

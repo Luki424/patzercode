@@ -1,2 +1,63 @@
-# patzercode
-Kurzer Code, der menschliche Tipp- und Hörfehler selbst repariert – a short code that repairs human typos
+# Patzercode
+
+**Ein kurzer Code, der menschliche Fehler selbst repariert.**
+
+*English: a 9-character code that repairs typical human errors (wrong, swapped, missing, extra or unreadable characters) instead of just rejecting them. The format is described in [SPEC.md](SPEC.md).*
+
+Übliche Prüfziffern melden nur: „falsch, noch mal“. Der Patzercode sagt: „Zeichen 8 und 9 waren vertauscht, gemeint ist `000-4K7-6JT`.“
+
+- 9 Zeichen in drei Dreiergruppen, zum Beispiel `3NQ-K8N-75Y`
+- 1.073.741.824 verschiedene Nummern
+- läuft ohne Internet, Server und Zusatzpakete
+
+## Benutzen
+
+```js
+const patzer = require("./patzercode.js");
+
+patzer.encode(4711);           // "000-4K7-6JT"
+patzer.decode("000-4K7-6TJ");
+// { status: "repariert", code: "000-4K7-6JT", nummer: 4711,
+//   grund: "Zeichen 8 und 9 waren vertauscht" }
+```
+
+`status` ist `ok`, `repariert` oder `unklar`. Bei `unklar` bitte neu eingeben lassen.
+Im Browser genügt `<script src="patzercode.js"></script>`. In Google Apps Script den Inhalt der Datei einfügen.
+Zum Ausprobieren gibt es `index.html`.
+
+## Was er repariert
+
+| Fehler | Repariert |
+|---|---|
+| ein Zeichen falsch | immer |
+| zwei Nachbarn vertauscht | immer |
+| zwei Zeichen über eins hinweg vertauscht | immer |
+| Doppelzeichen falsch (`77` statt `44`) | immer |
+| „dreizehn“ und „dreißig“ verhört (`13`/`30` bis `19`/`90`) | immer |
+| bis zu drei Zeichen unleserlich (`?`) | immer |
+| ein Zeichen zu viel | 100 % von 4.000 Tests |
+| ein Zeichen vergessen | 99,5 % von 3.600 Tests, sonst `unklar` |
+
+„Immer“ heißt: für jeden der gut eine Milliarde Codes, sofern es der einzige Fehler ist. `npm test` rechnet das nach.
+
+## Grenzen
+
+- **Die Korrektur immer zur Bestätigung anzeigen.** Zwei beliebige falsche Zeichen werden fast immer als `unklar` erkannt, aber in etwa 5 von 100.000 Fällen falsch repariert.
+- Eine völlig zufällige Eingabe gilt in etwa 1 % der Fälle als reparierbar.
+- Kein Passwort und kein Schutz vor Fälschung: Jeder kann gültige Codes erzeugen.
+- Wo Fehler Menschen gefährden, braucht es eine zweite, unabhängige Kontrolle.
+- Version 0.1: Das Format kann sich bis Version 1.0 noch ändern.
+
+## Vorarbeiten
+
+Fehlerkorrektur für Menschen-Codes ist nicht neu.
+
+- [EZPWD Reed-Solomon](https://github.com/pjkundert/ezpwd-reed-solomon) mit RSKEY (Schlüssel) und EZCOD (Ortscodes) korrigiert falsche und bekannte fehlende Zeichen. Vertauschte oder vergessene Zeichen erwähnt die Dokumentation nicht.
+- [Systematic [n, n-2] codes](https://ieeexplore.ieee.org/document/8613372/) korrigieren Einzelfehler und Nachbartausch mit zwei Prüfziffern.
+- Das Alphabet folgt [Crockfords Base32](https://www.crockford.com/base32.html).
+
+Der Beitrag hier ist die Kombination: alle oben genannten Fehlerarten in einem kurzen Code. Wer einen älteren Code mit denselben Eigenschaften kennt, bitte ein Issue öffnen.
+
+## Entstehung und Lizenz
+
+Entwickelt von Luki424 zusammen mit Claude (Anthropic). [MIT-Lizenz](LICENSE).

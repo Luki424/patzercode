@@ -1,0 +1,9 @@
+{
+  "name": "patzercode",
+  "version": "0.1.0",
+  "description": "Kurzer Code, der menschliche Tipp- und Hörfehler selbst repariert",
+  "main": "patzercode.js",
+  "scripts": { "test": "node test.js" },
+  "license": "MIT",
+  "private": true
+}
