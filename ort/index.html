@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Ortscode: dein Standort in neun Zeichen</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Dein Standort in Deutschland als Code aus neun Zeichen, der Tipp- und Hörfehler selbst repariert. Läuft nach dem ersten Laden ohne Internet.">
+<meta name="theme-color" content="#d9e9f1" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#14212b" media="(prefers-color-scheme: dark)">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+:root{color-scheme:light dark;--himmel:light-dark(#d9e9f1,#14212b);--flaeche:light-dark(#fff,#1e2f3c);--ink:light-dark(#17150c,#eef4f7);--sub:light-dark(#3b4c57,#a9bdc9);--gegen:light-dark(#fff,#14212b);--wiese:light-dark(#c6dfb9,#29452f);--zaun:light-dark(#7ea56d,#55805c);--gps:light-dark(#0b57a4,#8cc4ff);--rot:light-dark(#a4161a,#ff9d94);--gelb:#ffd23f;--schwarz:#17150c;
+  --din:"DIN Alternate","Bahnschrift","Roboto Condensed","sans-serif-condensed",system-ui,sans-serif}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--himmel);color:var(--ink);font:17px/1.5 system-ui,sans-serif}
+.innen{max-width:640px;margin:auto;padding:clamp(20px,5vw,40px) 16px}
+h1,h2{font-family:var(--din);line-height:1.1;margin:0 0 6px;font-weight:700}
+h1{font-size:30px}h2{font-size:25px}
+p{margin:0 0 16px;max-width:58ch}
+.schild{container-type:inline-size;background:var(--gelb);color:var(--schwarz);border:6px solid var(--gelb);border-radius:16px;box-shadow:inset 0 0 0 3px var(--schwarz);padding:20px 14px 16px;margin:0 0 16px;text-align:center}
+.schild b{display:block;font:700 min(14.5cqi,80px)/1.1 var(--din);white-space:nowrap;font-variant-numeric:tabular-nums}
+.schild span{display:block;margin-top:8px;font-size:16px}
+.schild.ende{background:linear-gradient(to top right,transparent calc(50% - 5px),#d3222a calc(50% - 5px),#d3222a calc(50% + 5px),transparent calc(50% + 5px)),var(--gelb) border-box}
+.b{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 16px}
+button,.knopf{display:inline-flex;align-items:center;font:600 17px/1.2 system-ui,sans-serif;min-height:48px;padding:8px 18px;border:2px solid var(--ink);border-radius:10px;background:transparent;color:inherit;text-decoration:none;cursor:pointer}
+.haupt{background:var(--ink);color:var(--gegen)}
+button:disabled{opacity:.65;cursor:default}
+:focus-visible{outline:3px solid var(--gps);outline-offset:3px}
+.warn{color:var(--rot);font-weight:600}
+figure{margin:0}
+#karte{display:block;width:100%;height:auto;border-radius:10px;background:var(--wiese)}
+figcaption{margin-top:8px;color:var(--sub);font-size:16px;max-width:58ch}
+.dort{background:var(--flaeche)}
+label{display:block;margin:0 0 6px;color:var(--sub)}
+form{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 20px}
+input{flex:1 1 230px;min-height:56px;padding:4px 14px;border:2px solid var(--ink);border-radius:10px;background:transparent;color:inherit;font:700 28px/1.2 var(--din);text-transform:uppercase}
+.weg{display:flex;align-items:center;gap:14px;margin:0 0 16px}
+.weg svg{flex:none;width:52px;height:52px}
+.weg strong{display:block;font:700 24px/1.2 var(--din)}
+.weg small{font-size:15px;color:var(--sub)}
+footer{color:var(--sub);font-size:16px}
+a{color:inherit}
+</style>
+</head>
+<body>
+<main>
+<section class="innen">
+<h1>Ortscode</h1>
+<p>Sag in neun Zeichen, wo du bist: überall in Deutschland, auf ein Feld von etwa 27 × 20 Metern genau.</p>
+<div class="schild" aria-live="polite" aria-atomic="true"><b id="code">Wo bist du?</b><span id="koord">Dein Standort bleibt auf deinem Gerät.</span></div>
+<div class="b"><button class="haupt" id="messen">Standort bestimmen</button><button id="kopieren" hidden>Code kopieren</button><button id="teilen" hidden>Teilen</button></div>
+<p id="lage" aria-live="polite" hidden></p>
+<figure id="bild" hidden><svg id="karte" viewBox="-45 -27 90 54" aria-hidden="true"></svg><figcaption id="legende"></figcaption></figure>
+</section>
+<section class="dort"><div class="innen">
+<h2>Code nachschlagen</h2>
+<form id="suche"><label for="ein" style="flex:1 0 100%;margin:0">Welchen Code hast du bekommen? Für unleserliche Zeichen tippst du ein Fragezeichen.</label>
+<input id="ein" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" maxlength="20" placeholder="NH3-T2B-SYX"><button class="haupt">Ort zeigen</button></form>
+<div id="aus" aria-live="polite"></div>
+</div></section>
+</main>
+<footer class="innen">
+<p><strong>Im Notfall 112 anrufen</strong> und Adresse oder Koordinaten nennen. Den Ortscode kennt die Leitstelle nicht.</p>
+<p id="netz" hidden></p>
+<p><a href="https://github.com/Luki424/patzercode">Quelltext, Format und Grenzen auf GitHub</a></p>
+</footer>
+<script src="../patzercode.js"></script>
+<script src="../ortscode.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+const zahl = (x, k) => x.toLocaleString("de-DE", { minimumFractionDigits: k, maximumFractionDigits: k });
+const koord = o => zahl(o.breite, 5) + "°\u00a0N, " + zahl(o.laenge, 5) + "°\u00a0O";
+const el = (name, eigen, ...kinder) => { const e = Object.assign(document.createElement(name), eigen); e.append(...kinder); return e; };
+const strecke = m => m < 1000 ? zahl(Math.round(m / 10) * 10, 0) + " m" : zahl(m / 1000, m < 1e5 ? 1 : 0) + " km";
+let ich = null, ziel = null;                    // eigener Standort und nachgeschlagener Ort
+
+/* Eigener Standort: höchstens 12 s nach dem ersten Treffer weitermessen, dann steht der Code fest. */
+const ZIEL_M = 8, NACHMESSEN = 12000, GEDULD = 60000;
+function melde(text, warn) { $("lage").textContent = text; $("lage").className = warn ? "warn" : ""; $("lage").hidden = !text; }
+function messen() {
+  if (!isSecureContext || !navigator.geolocation) return melde("Dieser Browser gibt hier keinen Standort heraus. Öffne die Seite über https.", true);
+  let best = null, uhr, wache, vorbei = false;
+  const ende = fehler => { if (vorbei) return; vorbei = true; clearTimeout(uhr); navigator.geolocation.clearWatch(wache); $("messen").disabled = false; $("messen").textContent = "Neu messen";
+    if (best) return zeigIch(best);
+    $("code").textContent = "Wo bist du?"; $("koord").textContent = "Noch kein Standort";
+    melde(fehler === 1 ? "Der Standort ist für diese Seite gesperrt. Erlaube ihn in den Einstellungen des Browsers und miss noch einmal." : "Kein Signal gefunden. Schalte den Standort am Gerät ein, geh möglichst ins Freie und miss noch einmal.", true); };
+  $("messen").disabled = true; $("messen").textContent = "Messe …"; $("code").textContent = "Messe …"; $("koord").textContent = "Fragt der Browser nach dem Standort, dann erlaube ihn.";
+  $("kopieren").hidden = $("teilen").hidden = $("bild").hidden = true; melde("");
+  uhr = setTimeout(ende, GEDULD);
+  wache = navigator.geolocation.watchPosition(p => {
+    if (vorbei) return;
+    const c = p.coords;
+    if (!best) { clearTimeout(uhr); uhr = setTimeout(ende, NACHMESSEN); }
+    if (!best || c.accuracy <= best.genau) best = { breite: c.latitude, laenge: c.longitude, genau: c.accuracy };
+    $("koord").textContent = "Bisher auf ±" + zahl(Math.ceil(best.genau), 0) + " m genau";
+    if (best.genau <= ZIEL_M) ende();
+  }, f => { if (f.code === 1 || !best) ende(f.code); }, { enableHighAccuracy: true, maximumAge: 0, timeout: GEDULD });
+  if (vorbei) navigator.geolocation.clearWatch(wache);
+}
+function zeigIch(p) {
+  ich = p; let code;
+  try { code = ortscode.encode(p.breite, p.laenge); } catch (e) {
+    $("code").textContent = "Zu weit weg"; $("koord").textContent = koord(p);
+    melde("Der Ortscode gilt nur für Deutschland und den Rand der Nachbarländer.", true); return zeigWeg(); }
+  const f = ortscode.decode(code), g = Math.ceil(p.genau), x = (p.laenge - f.west) / (f.ost - f.west) * f.weite, y = (f.nord - p.breite) / (f.nord - f.sued) * f.hoehe;
+  const rand = Math.min(x, y, f.weite - x, f.hoehe - y);
+  $("code").textContent = code; $("koord").textContent = koord(p);
+  $("kopieren").hidden = false; $("teilen").hidden = !navigator.share;
+  melde(g > 50 ? "Nur auf ±" + zahl(g, 0) + " m gemessen. Der Code kann viele Felder daneben liegen. Geh ins Freie und miss noch einmal, am besten mit dem Handy." : "", true);
+  $("bild").hidden = g > 50;
+  zeichne(f, x, y, p.genau);
+  $("legende").textContent = "Gelb ist dein Feld, " + zahl(f.hoehe, 1) + " m hoch und " + zahl(f.weite, 1) + " m breit, Norden ist oben. Der Kreis zeigt, wie genau gemessen wurde: ±" + g + " m." +
+    (p.genau > rand ? " Er ragt über den Rand, du kannst also auch im Nachbarfeld stehen." : " Er liegt ganz in deinem Feld.");
+  zeigWeg();
+}
+function zeichne(f, x, y, genau) {
+  const w = f.weite, h = f.hoehe, l = -w / 2, o = -h / 2, n = v => v.toFixed(2); let d = "";
+  for (let i = -3; i <= 4; i++) d += "M" + n(l + i * w) + " -27V27";
+  for (let i = -1; i <= 2; i++) d += "M-45 " + n(o + i * h) + "H45";
+  $("karte").innerHTML = '<path d="' + d + '" fill="none" stroke="var(--zaun)" stroke-width=".35"/>' +
+    '<rect x="' + n(l) + '" y="' + n(o) + '" width="' + n(w) + '" height="' + n(h) + '" fill="var(--gelb)" stroke="var(--schwarz)" stroke-width=".7"/>' +
+    '<circle cx="' + n(l + x) + '" cy="' + n(o + y) + '" r="' + n(genau) + '" fill="#0b57a4" fill-opacity=".2" stroke="#0b57a4" stroke-width=".5"/>' +
+    '<circle cx="' + n(l + x) + '" cy="' + n(o + y) + '" r="1.3" fill="#0b57a4" stroke="#fff" stroke-width=".5"/>';
+}
+
+/* Fremder Code: Ein reparierter Code zeigt erst nach der Bestätigung einen Ort. */
+function nachschlagen(text) {
+  const r = ortscode.decode(text), aus = $("aus"); ziel = null;
+  if (r.status === "unklar") return aus.replaceChildren(schild(text.trim().toUpperCase() || "Leer", "Kein gültiger Ortscode", true),
+    el("p", { className: "warn", textContent: text.trim() ? "Bitte noch einmal nachfragen und neu eingeben: " + r.grund + "." : "Gib oben den Code ein." }));
+  if (r.status === "repariert") return aus.replaceChildren(
+    el("p", {}, "Eingegeben war ", el("strong", { textContent: text.trim().toUpperCase() }), ". " + r.grund.charAt(0).toUpperCase() + r.grund.slice(1) + ". Ist dieser Code gemeint?"),
+    schild(r.code, "Noch nicht bestätigt"),
+    el("div", { className: "b" }, el("button", { className: "haupt", textContent: "Ja, Ort zeigen", onclick: () => { $("ein").value = r.code; nachschlagen(r.code); } }),
+      el("button", { textContent: "Nein, neu eingeben", onclick: () => { $("ein").value = ""; aus.replaceChildren(); $("ein").focus(); } })));
+  ziel = r;
+  const ll = r.breite + "," + r.laenge, app = /Android/.test(navigator.userAgent) ? "geo:" + ll + "?q=" + ll + "(" + r.code + ")" : /iPhone|iPad/.test(navigator.userAgent) ? "https://maps.apple.com/?ll=" + ll + "&q=" + r.code : "";
+  const links = el("div", { className: "b" });
+  if (app) links.append(el("a", { className: "knopf", href: app, textContent: "In der Karten-App öffnen" }));
+  links.append(el("a", { className: "knopf", href: "https://www.openstreetmap.org/?mlat=" + r.breite + "&mlon=" + r.laenge + "#map=18/" + r.breite + "/" + r.laenge, target: "_blank", rel: "noopener", textContent: "Auf OpenStreetMap zeigen" }));
+  aus.replaceChildren(schild(r.code, "Feldmitte " + koord(r)), el("div", { id: "weg" }), links, el("p", { textContent: "OpenStreetMap braucht Internet und erfährt dabei diesen Ort." }));
+  zeigWeg();
+}
+function schild(gross, klein, ende) { return el("div", { className: "schild" + (ende ? " ende" : "") }, el("b", { textContent: gross.length > 14 ? gross.slice(0, 13) + "…" : gross }), el("span", { textContent: klein })); }
+function zeigWeg() {
+  const w = $("weg"); if (!ziel || !w) return;
+  if (!ich) return w.replaceChildren(el("p", { textContent: "Bestimme oben deinen Standort, dann stehen hier Entfernung und Richtung." }));
+  const r = ortscode.weg(ich, ziel), hier = ich.breite >= ziel.sued && ich.breite < ziel.nord && ich.laenge >= ziel.west && ich.laenge < ziel.ost;
+  if (hier) return w.replaceChildren(el("p", {}, el("strong", { textContent: "Du bist da." }), " Dein letzter gemessener Standort liegt in diesem Feld."));
+  w.innerHTML = '<div class="weg"><svg viewBox="-26 -26 52 52" aria-hidden="true"><circle r="24.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M0-19 11 14 0 7-11 14Z" fill="currentColor" transform="rotate(' + r.grad.toFixed(0) + ')"/></svg><div><strong></strong><small>Luftlinie von deinem gemessenen Standort, Norden ist oben</small></div></div>';
+  w.querySelector("strong").textContent = strecke(Math.max(r.meter, 10)) + " nach " + r.richtung;
+}
+
+$("messen").onclick = messen;
+$("kopieren").onclick = async e => { const b = e.currentTarget; try { await navigator.clipboard.writeText($("code").textContent); b.textContent = "Kopiert"; } catch (_) { b.textContent = "Kopieren gesperrt"; } setTimeout(() => b.textContent = "Code kopieren", 2000); };
+$("teilen").onclick = () => { const c = $("code").textContent; navigator.share({ title: "Ortscode " + c, text: "Ich bin bei " + c + " (" + $("koord").textContent + ")", url: location.href.split("#")[0] + "#" + c }).catch(() => {}); };
+$("suche").onsubmit = e => { e.preventDefault(); nachschlagen($("ein").value); };
+$("ein").oninput = () => { const t = $("ein").value; if (ortscode.decode(t).status === "ok") nachschlagen(t); else { ziel = null; $("aus").replaceChildren(); } };
+function ausLink() { let t = location.hash.slice(1); try { t = decodeURIComponent(t); } catch (_) {} if (t) { $("ein").value = t.slice(0, 20); nachschlagen($("ein").value); $("suche").scrollIntoView(); } }
+addEventListener("hashchange", ausLink); ausLink();
+
+if ("serviceWorker" in navigator && isSecureContext) {
+  navigator.serviceWorker.register("sw.js").catch(() => { $("netz").textContent = "Die Seite ließ sich nicht speichern und braucht weiter Internet."; $("netz").hidden = false; });
+  navigator.serviceWorker.ready.then(() => { $("netz").textContent = "Die Seite ist auf diesem Gerät gespeichert und läuft jetzt auch ohne Internet."; $("netz").hidden = false; });
+}
+</script>
+</body>
+</html>

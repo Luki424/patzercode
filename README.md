@@ -40,6 +40,27 @@ Zum Ausprobieren gibt es `index.html`.
 
 „Immer“ heißt: für jeden der gut eine Milliarde Codes, sofern es der einzige Fehler ist. `npm test` rechnet das nach.
 
+## Ortscode: ein Ort in neun Zeichen
+
+Jeder Ort in Deutschland als Patzercode, zum Durchsagen am Telefon oder Aufschreiben: **[Seite öffnen](https://luki424.github.io/patzercode/ort/)**
+
+```js
+const ortscode = require("./ortscode.js");
+
+ortscode.encode(52.5163, 13.3777);   // "NH3-T2B-SYX", Brandenburger Tor
+ortscode.decode("NH3-T2B-SXY");
+// { status: "repariert", code: "NH3-T2B-SYX", breite: 52.5163712, laenge: 13.3776779, ... }
+```
+
+- Ein Code steht für ein Feld, das 26,8 m hoch und je nach Breitengrad 18 bis 21,5 m breit ist.
+- Die Seite bestimmt den Standort per GPS, zeigt fremde Codes mit Entfernung und Richtung und läuft nach dem ersten Laden ohne Internet.
+- Einen reparierten Code zeigt sie erst nach der Bestätigung als Ort.
+- Das Gebiet ist ein Rechteck (Breite 47,2 bis 55,1, Länge 5,8 bis 15,1) und reicht in die Nachbarländer hinein.
+- Jeder Patzercode ist auch ein gültiger Ortscode. Schreib deshalb dazu, was gemeint ist.
+- Nicht für Notrufe: Leitstellen kennen den Ortscode nicht. Dort Adresse oder Koordinaten nennen.
+
+`npm test` prüft die Rechnung, `npm run test:seite` die Seite samt Offline-Betrieb in einem installierten Chrome.
+
 ## Grenzen
 
 - **Die Korrektur immer zur Bestätigung anzeigen.** Zwei beliebige falsche Zeichen werden fast immer als `unklar` erkannt, aber in etwa 5 von 100.000 Fällen falsch repariert.
