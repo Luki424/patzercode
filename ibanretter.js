@@ -3,6 +3,7 @@
  *   -> { status: "repariert", iban: "DE89 3704 0044 0532 0130 00", bank: "Commerzbank", grund: "Stelle 15 und 16 waren vertauscht", ... }
  *   status: "ok" | "repariert" (genau eine Lösung) | "auswahl" (mehrere, die wahrscheinlichste zuerst) | "unklar"
  *   Bei "ok" bitte auch auf zweifel achten: true heißt, die Prüfsumme stimmt, aber Bank, Konto oder Patzerzeichen passen nicht (siehe hinweise).
+ * ibanretter.liste(text) prüft viele auf einmal: eine Zeile je Eintrag, Namen und Beträge dürfen dabeistehen.
  * Unleserliche Ziffern als ? eingeben, höchstens drei.
  * ibanretter.patzerzeichen(iban) -> zwei Zeichen, die eine IBAN zusätzlich absichern. Stehen sie auf der Rechnung,
  *   findet pruefe(iban, zeichen) praktisch jeden einzelnen Fehler eindeutig.
@@ -77,7 +78,26 @@ var ibanretter = (function (K, L) {
     l = l.map(schoen); m = l[0];
     return { status: l.length === 1 ? "repariert" : "auswahl", iban: m.iban, bank: m.bank, grund: m.grund, stellen: m.stellen, hinweise: h, vorschlaege: l }; }
 
-  return { pruefe: pruefe, patzerzeichen: function (iban) { var r = pruefe(iban); if (r.status !== "ok") throw new Error("Nur für gültige IBANs"); return zusatz(r.iban.replace(/\D/g, "")); },
+  /* Sucht in jeder Zeile deutsche IBANs. Zeilen zählen ab 1.
+   * -> { eintraege: [{ zeile, eingabe, rest, ergebnis }], ohne: [Zeilen ohne IBAN], ausland: [Zeilen mit IBAN eines anderen Landes] } */
+  var AUSLAND = /\b(AT|BE|BG|CH|CY|CZ|DK|EE|ES|FI|FR|GB|GR|HR|HU|IE|IS|IT|LI|LT|LU|LV|MC|MT|NL|NO|PL|PT|RO|SE|SI|SK|SM)\d\d( ?[A-Z0-9]{4}){2,7}( ?[A-Z0-9]{1,4})?\b/;
+  function liste(text) {
+    var l = { eintraege: [], ohne: [], ausland: [] };
+    String(text).split(/\r\n|\r|\n/).forEach(function (t, nr) {
+      var suche = /\bDE(?=[ \u00a0.\-]?[0-9?])/gi, stueck = /[ \u00a0.\-]*([0-9A-Z?]+)/gi, funde = [], rest = "", ab = 0, m, w, n, ende, roh;
+      while ((m = suche.exec(t))) {
+        /* Gruppen anhängen, bis 20 Ziffern da sind. Nicht dazu gehören Wörter, Beträge mit Komma und lange Zahlen nach der 19. Ziffer. */
+        for (n = 0, ende = m.index + 2; n < 20; n += w[1].length, ende = stueck.lastIndex) { stueck.lastIndex = ende; w = stueck.exec(t);
+          if (!w || w.index !== ende || !/[0-9?]/.test(w[1]) || n === 19 && w[1].length > 2 || n && /^,\d/.test(t.slice(stueck.lastIndex))) break; }
+        roh = t.slice(m.index, ende); suche.lastIndex = ende;
+        if (n < 10 || /^DE\d\d(?!\d{3})[0-9A-Z]{3}0\d{10}$/i.test(roh)) continue;       // zu kurz (Postleitzahl, USt-IdNr.) oder Gläubiger-ID
+        funde.push(roh); rest += t.slice(ab, m.index) + " "; ab = ende; }
+      rest = (rest + t.slice(ab)).replace(/[;\t|"]+|\bIBAN\b:?/gi, " ").replace(/\s+/g, " ").trim().slice(0, 80);
+      funde.forEach(function (f) { l.eintraege.push({ zeile: nr + 1, eingabe: f, rest: rest, ergebnis: pruefe(f) }); });
+      if (AUSLAND.test(t)) l.ausland.push(nr + 1); else if (!funde.length && t.trim()) l.ohne.push(nr + 1); });
+    return l; }
+
+  return { pruefe: pruefe, liste: liste, patzerzeichen: function (iban) { var r = pruefe(iban); if (r.status !== "ok") throw new Error("Nur für gültige IBANs"); return zusatz(r.iban.replace(/\D/g, "")); },
     aus: function (blz, kto) { return form(aus(blz, kto)); }, stand: L.von, bis: L.bis, banken: B, innen: { kandidaten: kandidaten, summe: summe, konto: konto, gueltig: gueltig, patzerzeichen: zusatz, aus: aus, zeichen: Z } };
 })(typeof require === "function" && typeof module !== "undefined" ? require("./kontopruefung.js") : kontopruefung, typeof require === "function" && typeof module !== "undefined" ? require("./bankliste.js") : bankliste);
 if (typeof module !== "undefined") module.exports = ibanretter;

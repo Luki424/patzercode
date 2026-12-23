@@ -44,6 +44,9 @@ button{display:inline-flex;align-items:center;font:600 17px/1.2 system-ui,sans-s
 .kasten b{display:grid;place-items:center;width:1.22em;height:1.7em;border:1px solid var(--linie);border-left-width:0}
 .kasten i b:first-child{border-left-width:1px}
 .kasten .da{background:var(--marke);box-shadow:inset 0 -4px 0 var(--rot)}
+textarea{display:block;width:100%;min-height:190px;margin:0 0 16px;padding:10px 12px;border:2px solid var(--ink);border-radius:10px;background:var(--feld);color:inherit;font:16px/1.5 var(--ziffer);font-variant-numeric:tabular-nums;white-space:pre;resize:vertical}
+.beleg h2,.beleg p{overflow-wrap:anywhere}
+.beleg .kasten+.b,.beleg .b+p{margin-top:14px}
 .warn{color:var(--rot);font-weight:600}
 .zeichen{font:700 23px/1 var(--ziffer);letter-spacing:.08em}
 a{color:inherit}
@@ -57,7 +60,12 @@ a{color:inherit}
 <label for="ein">Gib die IBAN ein, die nicht angenommen wird. Für eine unleserliche Ziffer tippst du ein Fragezeichen.</label>
 <div class="eingabe"><span aria-hidden="true">DE</span><input id="ein" inputmode="numeric" autocomplete="off" autocorrect="off" spellcheck="false" maxlength="60" placeholder="89 3704 …" aria-describedby="lokal"><button type="button" id="frage" aria-label="Fragezeichen für eine unleserliche Ziffer einfügen">?</button></div>
 <div class="zeile"><label for="zei">Stehen Patzerzeichen auf der Vorlage? Sonst leer lassen.</label><input id="zei" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" maxlength="2"></div>
-<div class="b"><button class="haupt">Fehler suchen</button><button type="button" id="leer">Leeren</button></div>
+<div class="b"><button class="haupt">Fehler suchen</button><button type="button" id="leer">Leeren</button><button type="button" id="mehr">Viele auf einmal prüfen</button></div>
+</form>
+<form id="g" hidden>
+<label for="viel">Füge deine Liste ein, zum Beispiel aus Excel oder dem Vereinsprogramm. Namen und Beträge dürfen dabeistehen, jede Zeile zählt für sich.</label>
+<textarea id="viel" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" aria-describedby="lokal"></textarea>
+<div class="b"><button class="haupt">Liste prüfen</button><button type="button" id="leeren">Leeren</button><button type="button" id="eine">Nur eine IBAN prüfen</button></div>
 </form>
 <div id="aus" aria-live="polite"></div>
 </main>
@@ -92,6 +100,23 @@ function zeige(r) {
   const viele = r.vorschlaege.length > 1;
   aus.replaceChildren(...(viele ? [el("p", {}, el("strong", { textContent: r.vorschlaege.length + " Möglichkeiten, die wahrscheinlichste zuerst." }), " Vergleiche die markierten Stellen mit der Vorlage.")] : []), ...hinweise(r),
     ...r.vorschlaege.map(v => el("div", { className: "beleg" }, el("h2", { textContent: v.grund }), kasten(v.iban, v.stellen), el("p", { textContent: v.bank }), el("p", { textContent: "Steht das so auf der Vorlage? Sieh dir " + vergleiche(v) + " an." }), el("div", { className: "b" }, kopierknopf(v.iban, "Stimmt, IBAN kopieren"))))); }
+/* Liste: nur Auffälliges zeigen, dazu sagen, welche Zeilen nicht geprüft wurden. */
+function zeilen(l) { const n = l.slice(0, 20).join(", ") + (l.length > 20 ? " und " + (l.length - 20) + " weitere" : ""); return "Zeile " + (l.length > 20 ? n : n.replace(/, (?=[^,]*$)/, " und ")) + "."; }
+function tabelle(l) { const zelle = s => String(s).replace(/^(?=[=+\-@])/, "'");   // sonst rechnet Excel damit
+  return [["Zeile", "Angaben", "Eingegeben", "Vorschlag, bitte vergleichen", "Grund"], ...l.map(({ zeile, rest, eingabe, ergebnis: r }) => [zeile, rest, eingabe, r.vorschlaege.map(v => v.iban).join(" oder "), r.vorschlaege.map(v => v.grund).join(" oder ") || (r.hinweise || []).join(", ") || r.grund])].map(z => z.map(zelle).join("\t")).join("\n"); }
+function zeigeListe(l) {
+  const n = l.eintraege.length, auf = l.eintraege.filter(e => e.ergebnis.status !== "ok" || e.ergebnis.zweifel), titel = el("h2", { tabIndex: -1, textContent: !n ? "Keine deutsche IBAN gefunden" : auf.length && n === 1 ? "Die IBAN ist auffällig" : auf.length ? auf.length + " von " + n + " IBANs " + (auf.length > 1 ? "sind" : "ist") + " auffällig" : n > 1 ? "Alle " + n + " IBANs sind ohne Tippfehler" : "Die IBAN ist ohne Tippfehler" });
+  $("aus").replaceChildren(el("div", { className: "beleg" }, titel, ...(n ? [] : [el("p", { textContent: "Eine deutsche IBAN beginnt mit DE." })]), ...(l.ohne.length ? [el("p", { textContent: "Ohne IBAN: " + zeilen(l.ohne) })] : []), ...(l.ausland.length ? [el("p", { textContent: "Nicht geprüft, weil nicht deutsch: " + zeilen(l.ausland) })] : []),
+      ...(auf.some(e => e.ergebnis.vorschlaege.length) ? [el("p", {}, el("strong", { textContent: "Vergleiche jeden Vorschlag mit der Vorlage." }))] : []),
+      ...(auf.length ? [el("div", { className: "b" }, kopierknopf(tabelle(auf), "Auffällige als Tabelle kopieren"))] : []), ...(auf.length > 100 ? [el("p", { textContent: "Hier siehst du die ersten 100. Weitere " + (auf.length - 100) + " stehen in der Tabelle." })] : [])),
+    ...auf.slice(0, 100).map(({ zeile, rest, eingabe, ergebnis: r }) => el("div", { className: "beleg" }, el("h2", { textContent: "Zeile " + zeile + (rest ? ": " + rest : "") }), el("p", { textContent: "Eingegeben: " + eingabe }), ...hinweise(r), ...(r.status === "unklar" ? [el("p", { textContent: r.grund + "." })] : []),
+      ...r.vorschlaege.flatMap(v => [el("p", {}, el("strong", { textContent: v.grund })), kasten(v.iban, v.stellen), el("div", { className: "b" }, kopierknopf(v.iban, "Stimmt, IBAN kopieren"))]))));
+  titel.focus(); }
+function modus(viele) { $("f").hidden = viele; $("g").hidden = !viele; $("aus").ariaLive = viele ? "off" : "polite"; $("aus").replaceChildren(); $(viele ? "viel" : "ein").focus(); }
+$("mehr").onclick = () => modus(true); $("eine").onclick = () => modus(false);
+$("g").onsubmit = e => { e.preventDefault(); zeigeListe(ibanretter.liste($("viel").value)); };
+$("leeren").onclick = () => { $("viel").value = ""; $("aus").replaceChildren(); $("viel").focus(); };
+$("viel").oninput = () => $("aus").replaceChildren();
 /* Ersatzschriften sind breiter: Schrift im Feld verkleinern, bis die ganze IBAN zu sehen ist. */
 function passe() { const e = $("ein"); e.style.setProperty("--k", 1); if (e.scrollWidth > e.clientWidth) e.style.setProperty("--k", Math.max(.7, (e.clientWidth - 12) / (e.scrollWidth - 12) * .98).toFixed(3)); }
 addEventListener("resize", passe);

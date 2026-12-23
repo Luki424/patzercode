@@ -84,7 +84,7 @@ Nur Nummern ohne Orte: `patzercode.h` mit `patzer::encode` und `patzer::decode`.
 
 ## IBAN-Retter: findet den Tippfehler in deiner IBAN
 
-Dasselbe Prinzip für eine Nummer, die jeder schon hat: **[Seite öffnen](https://luki424.github.io/patzercode/iban/)**. Bei einer falschen Ziffer bleibt in 84 % der Fälle genau eine Lösung übrig, mit zwei freiwilligen Patzerzeichen auf der Rechnung praktisch immer. Alles läuft auf dem Gerät. Einzelheiten und Grenzen: [IBAN.md](IBAN.md).
+Dasselbe Prinzip für eine Nummer, die jeder schon hat: **[Seite öffnen](https://luki424.github.io/patzercode/iban/)**. Bei einer falschen Ziffer bleibt in 84 % der Fälle genau eine Lösung übrig, mit zwei freiwilligen Patzerzeichen auf der Rechnung praktisch immer. Ganze Listen prüft die Seite auch auf einmal, zum Beispiel für den Verein. Alles läuft auf dem Gerät. Einzelheiten und Grenzen: [IBAN.md](IBAN.md).
 
 ## Grenzen
 

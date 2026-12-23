@@ -1,0 +1,67 @@
+name: Bankliste
+
+# Die Bundesbank erneuert die Bankleitzahlen am Montag nach dem ersten Samstag im März, Juni, September und Dezember.
+# Wöchentlich nachsehen ist einfacher als den Termin auszurechnen. Ohne Änderung passiert nichts.
+on:
+  schedule:
+    - cron: "23 5 * * 1"
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency: bankliste
+
+jobs:
+  erneuern:
+    name: Bankliste der Bundesbank holen
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      pull-requests: write
+      issues: write
+      actions: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      # GitHub schaltet Zeitpläne in öffentlichen Repos nach 60 Tagen ohne Aktivität ab. Erneutes Einschalten soll das verhindern.
+      - name: Zeitplan wach halten
+        run: gh api -X PUT "repos/$GITHUB_REPOSITORY/actions/workflows/bankliste.yml/enable"
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - name: Liste holen
+        run: node werkzeuge/bankliste.mjs | tee "$RUNNER_TEMP/bericht.txt"
+      - id: stand
+        name: Hat sich etwas geändert?
+        run: |
+          zweig="bankliste-$(node -p 'require("./bankliste.js").von')"
+          if git diff --quiet; then echo "Die Bankliste ist aktuell."
+          elif git ls-remote --exit-code origin "refs/heads/$zweig" > /dev/null; then echo "Der Zweig $zweig wartet schon auf Übernahme."
+          else echo "zweig=$zweig" >> "$GITHUB_OUTPUT"; fi
+      - if: steps.stand.outputs.zweig
+        run: npm test
+      - if: steps.stand.outputs.zweig
+        run: npm run test:seite
+      - if: steps.stand.outputs.zweig
+        name: Zweig hochladen und Übernahme vorschlagen
+        env:
+          ZWEIG: ${{ steps.stand.outputs.zweig }}
+          BASIS: ${{ github.event.repository.default_branch }}
+        run: |
+          titel="Neue Bankliste der Bundesbank (${ZWEIG#bankliste-})"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git switch -c "$ZWEIG"
+          git commit -am "$titel"
+          git push origin "$ZWEIG"
+          { echo "Automatisch geholt, \`npm test\` und \`npm run test:seite\` sind grün."; echo; echo '```'; cat "$RUNNER_TEMP/bericht.txt"; echo '```'; } > "$RUNNER_TEMP/text.md"
+          # Pull Requests darf eine Action nur öffnen, wenn es in den Repo-Einstellungen erlaubt ist. Sonst ein Issue mit fertigem Link.
+          if ! gh pr create --base "$BASIS" --head "$ZWEIG" --title "$titel" --body-file "$RUNNER_TEMP/text.md"; then
+            printf '\nZum Übernehmen: [Pull Request öffnen](%s) und zusammenführen.\n' "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/compare/$BASIS...$ZWEIG?expand=1" >> "$RUNNER_TEMP/text.md"
+            gh issue create --title "$titel" --body-file "$RUNNER_TEMP/text.md"
+          fi
