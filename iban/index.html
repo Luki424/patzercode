@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>IBAN-Retter: findet den Tippfehler</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Deine IBAN ist ungültig? Der IBAN-Retter zeigt, welche Stelle falsch ist. Läuft nur auf deinem Gerät, auch ohne Internet.">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self'; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="theme-color" content="#f8dfd0" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#2a1c17" media="(prefers-color-scheme: dark)">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+:root{color-scheme:light dark;--papier:light-dark(#f8dfd0,#2a1c17);--feld:light-dark(#fff,#3a2922);--ink:light-dark(#1c130f,#f8efe9);--sub:light-dark(#5b463c,#cbb4a8);--gegen:light-dark(#fff,#2a1c17);--linie:light-dark(#c9785a,#a8674f);--stift:light-dark(#0b4ea2,#9ac7ff);--marke:light-dark(#ffe25c,#7a6100);--rot:light-dark(#a3180f,#ffa497);
+  --ziffer:"Bahnschrift","DIN Alternate","Roboto Condensed","sans-serif-condensed",system-ui,sans-serif}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--papier);color:var(--ink);font:17px/1.5 system-ui,sans-serif}
+main,footer{max-width:640px;margin:auto;padding:clamp(20px,5vw,40px) 16px 0}
+footer{padding-bottom:32px;color:var(--sub);font-size:16px}
+h1{font:700 30px/1.1 var(--ziffer);margin:0 0 6px}
+p{margin:0 0 16px;max-width:58ch}
+label{display:block;margin:0 0 6px;color:var(--sub)}
+.eingabe{display:flex;align-items:stretch;border:2px solid var(--ink);border-radius:10px;background:var(--feld);margin:0 0 12px;overflow:hidden}
+.eingabe:focus-within{outline:3px solid var(--stift);outline-offset:3px}
+.eingabe span{display:flex;align-items:center;padding:0 0 0 12px;font:700 clamp(16px,4.5vw,23px)/1.2 var(--ziffer);color:var(--sub)}
+.eingabe input{flex:1;min-height:56px;padding:4px 6px;border:0;outline:0;background:transparent;color:inherit;font:700 clamp(16px,4.5vw,23px)/1.2 var(--ziffer);font-variant-numeric:tabular-nums}
+.eingabe button{border:0;border-left:2px solid var(--ink);border-radius:0;font-size:22px;padding:0 15px}
+.eingabe button:focus-visible{outline-offset:-5px}
+.zeile{display:flex;align-items:center;gap:10px;margin:0 0 16px}
+.zeile label{margin:0;flex:1}
+.zeile input{width:86px;min-height:48px;text-align:center;border:2px solid var(--ink);border-radius:10px;background:var(--feld);color:inherit;font:700 22px/1 var(--ziffer);text-transform:uppercase}
+button{display:inline-flex;align-items:center;font:600 17px/1.2 system-ui,sans-serif;min-height:48px;padding:8px 18px;border:2px solid var(--ink);border-radius:10px;background:transparent;color:inherit;cursor:pointer}
+.haupt{background:var(--ink);color:var(--gegen)}
+.b{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 24px}
+:focus-visible{outline:3px solid var(--stift);outline-offset:3px}
+.beleg{background:var(--feld);border-top:6px solid var(--linie);padding:16px 14px;margin:0 0 16px}
+.beleg h2{font:700 21px/1.25 var(--ziffer);margin:0 0 12px}
+.beleg p{margin:12px 0}
+.beleg .b{margin:0}
+.kasten{display:flex;flex-wrap:wrap;gap:8px 10px;font:700 clamp(17px,5.6vw,24px)/1 var(--ziffer);font-variant-numeric:tabular-nums}
+.kasten i{display:flex;font-style:normal}
+.kasten b{display:grid;place-items:center;width:1.22em;height:1.7em;border:1px solid var(--linie);border-left-width:0}
+.kasten i b:first-child{border-left-width:1px}
+.kasten .da{background:var(--marke);box-shadow:inset 0 -4px 0 var(--rot)}
+.warn{color:var(--rot);font-weight:600}
+.zeichen{font:700 23px/1 var(--ziffer);letter-spacing:.08em}
+a{color:inherit}
+</style>
+</head>
+<body>
+<main>
+<h1>IBAN-Retter</h1>
+<p>Die Bank sagt „IBAN ungültig“? Hier siehst du, welche Stelle nicht stimmt.</p>
+<form id="f">
+<label for="ein">Gib die IBAN ein, die nicht angenommen wird. Für eine unleserliche Ziffer tippst du ein Fragezeichen.</label>
+<div class="eingabe"><span aria-hidden="true">DE</span><input id="ein" inputmode="numeric" autocomplete="off" autocorrect="off" spellcheck="false" maxlength="60" placeholder="89 3704 …" aria-describedby="lokal"><button type="button" id="frage" aria-label="Fragezeichen für eine unleserliche Ziffer einfügen">?</button></div>
+<div class="zeile"><label for="zei">Stehen Patzerzeichen auf der Vorlage? Sonst leer lassen.</label><input id="zei" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" maxlength="2"></div>
+<div class="b"><button class="haupt">Fehler suchen</button><button type="button" id="leer">Leeren</button></div>
+</form>
+<div id="aus" aria-live="polite"></div>
+</main>
+<footer>
+<p id="lokal">Alles wird auf deinem Gerät gerechnet. Die IBAN wird weder gesendet noch gespeichert.</p>
+<p><strong>Vergleiche jeden Vorschlag mit der Vorlage.</strong> Ob es das Konto wirklich gibt und wem es gehört, weiß nur die Bank.</p>
+<p id="liste"></p>
+<p id="netz" hidden></p>
+<p><a href="https://github.com/Luki424/patzercode">Quelltext und Grenzen auf GitHub</a></p>
+</footer>
+<script src="../kontopruefung.js"></script>
+<script src="../bankliste.js"></script>
+<script src="../ibanretter.js"></script>
+<script>
+const $ = id => document.getElementById(id), el = (name, eigen, ...kinder) => { const e = Object.assign(document.createElement(name), eigen); e.append(...kinder); return e; };
+const tag = t => t.split("-").reverse().map(Number).join(".");
+/* Die IBAN in Kästchen wie auf dem Überweisungsträger, geänderte Stellen markiert. */
+function kasten(iban, stellen = []) {
+  const k = el("div", { className: "kasten", role: "img", ariaLabel: iban.replace(/ /g, ", ").replace(/(\w)(?=\w)/g, "$1 ") }); let n = 0;
+  for (const g of iban.split(" ")) k.append(el("i", {}, ...[...g].map(c => el("b", { textContent: c, className: stellen.includes(++n) ? "da" : "" })))); return k; }
+function kopierknopf(text, was) { return el("button", { type: "button", textContent: was, onclick: async e => { const b = e.currentTarget; try { await navigator.clipboard.writeText(text); b.textContent = "Kopiert"; } catch (_) { b.textContent = "Kopieren gesperrt"; } setTimeout(() => b.textContent = was, 2000); } }); }
+function hinweise(r) { return (r.hinweise || []).map(h => el("p", { className: "warn", textContent: h + "." })); }
+function vergleiche(v) { return v.stellen.length > 1 ? "Stelle " + v.stellen.join(" und ").replace(/ und (?=.* und )/g, ", ") : "Stelle " + v.stellen[0]; }
+function zeige(r) {
+  const aus = $("aus");
+  if (r.status === "unklar") return aus.replaceChildren(el("div", { className: "beleg" }, el("h2", { textContent: "Kein eindeutiger Fehler zu finden" }), el("p", { textContent: r.grund + "." }), el("p", { textContent: "Lies die IBAN noch einmal Vierergruppe für Vierergruppe ab, am besten von hinten nach vorn." })));
+  if (r.status === "ok") {
+    if (r.zweifel) return aus.replaceChildren(el("div", { className: "beleg" }, el("h2", { textContent: "Schau noch einmal genau hin" }), ...hinweise(r), kasten(r.iban), el("p", { textContent: r.bank || "Bank unbekannt" }), el("p", { textContent: "Die Prüfsumme stimmt, trotzdem passt etwas nicht. Es können zwei Fehler sein, die sich aufheben." })));
+    const z = ibanretter.patzerzeichen(r.iban);
+    return aus.replaceChildren(el("div", { className: "beleg" }, el("h2", { textContent: "Kein Tippfehler gefunden" }), kasten(r.iban), el("p", { textContent: r.bank || "Bank unbekannt" }), ...hinweise(r), el("div", { className: "b" }, kopierknopf(r.iban, "IBAN kopieren"))),
+      el("div", { className: "beleg" }, el("h2", { textContent: "Schreibst du selbst Rechnungen?" }), el("p", {}, "Die Patzerzeichen zu dieser IBAN sind ", el("span", { className: "zeichen", textContent: z }), ". Druck sie in eine eigene Zeile unter die IBAN. Wer sich vertippt, findet damit hier praktisch jeden einzelnen Fehler."), el("div", { className: "b" }, kopierknopf("Patzerzeichen: " + z, "Zeile kopieren")))); }
+  const viele = r.vorschlaege.length > 1;
+  aus.replaceChildren(...(viele ? [el("p", {}, el("strong", { textContent: r.vorschlaege.length + " Möglichkeiten, die wahrscheinlichste zuerst." }), " Vergleiche die markierten Stellen mit der Vorlage.")] : []), ...hinweise(r),
+    ...r.vorschlaege.map(v => el("div", { className: "beleg" }, el("h2", { textContent: v.grund }), kasten(v.iban, v.stellen), el("p", { textContent: v.bank }), el("p", { textContent: "Steht das so auf der Vorlage? Sieh dir " + vergleiche(v) + " an." }), el("div", { className: "b" }, kopierknopf(v.iban, "Stimmt, IBAN kopieren"))))); }
+$("f").onsubmit = e => { e.preventDefault(); zeige(ibanretter.pruefe($("ein").value, $("zei").value)); $("aus").scrollIntoView({ block: "nearest" }); };
+/* Schon beim Tippen nur melden, wenn alles stimmt. Sonst würde jede halbe IBAN als Fehler gelten. */
+$("ein").oninput = $("zei").oninput = () => { if (/^\s*DE\s*\d/i.test($("ein").value)) $("ein").value = $("ein").value.replace(/^\s*DE\s*/i, "");   // DE steht schon davor
+  const r = ibanretter.pruefe($("ein").value, $("zei").value); if (r.status === "ok") zeige(r); else $("aus").replaceChildren(); };
+$("frage").onclick = () => { const e = $("ein"), a = e.selectionStart ?? e.value.length; e.setRangeText("?", a, e.selectionEnd ?? a, "end"); e.focus(); $("aus").replaceChildren(); };
+$("leer").onclick = () => { $("ein").value = $("zei").value = ""; $("aus").replaceChildren(); $("ein").focus(); };
+const alt = new Date().toLocaleDateString("sv") > ibanretter.bis;
+$("liste").textContent = "Bankliste: Quelle Deutsche Bundesbank, gültig vom " + tag(ibanretter.stand) + " bis " + tag(ibanretter.bis) + "." + (alt ? " Sie ist abgelaufen, neue Banken fehlen vielleicht." : ""); if (alt) $("liste").className = "warn";
+if ("serviceWorker" in navigator && isSecureContext) { navigator.serviceWorker.register("sw.js").catch(() => {}); navigator.serviceWorker.ready.then(() => { $("netz").textContent = "Die Seite ist auf diesem Gerät gespeichert und läuft jetzt auch ohne Internet."; $("netz").hidden = false; }); }
+</script>
+</body>
+</html>

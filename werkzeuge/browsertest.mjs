@@ -1,4 +1,4 @@
-/* Prüft die Ortscode-Seite in einem unsichtbaren Chrome: GPS, Reparatur mit Bestätigung, Darstellung, Offline-Betrieb.
+/* Prüft die Ortscode- und die IBAN-Seite in einem unsichtbaren Chrome: GPS, Reparatur mit Bestätigung, Darstellung, Offline-Betrieb.
  * Aufruf: npm run test:seite   (mit Bildern: node werkzeuge/browsertest.mjs ORDNER, anderer Pfad: Umgebungsvariable CHROME) */
 import { spawn } from "node:child_process"; import fs from "node:fs"; import http from "node:http"; import path from "node:path"; import os from "node:os";
 const REPO = path.join(import.meta.dirname, ".."), BILDER = process.argv[2], PROFIL = fs.mkdtempSync(path.join(os.tmpdir(), "ortscode-"));
@@ -19,6 +19,11 @@ const bild = async n => { if (!BILDER) return; const { cssContentSize: c } = awa
 const messe = () => js(`const t0=Date.now(); document.getElementById("messen").click(); while(document.getElementById("messen").disabled&&Date.now()-t0<20000) await new Promise(r=>setTimeout(r,50)); const t=i=>document.getElementById(i).hidden?"(versteckt)":document.getElementById(i).textContent; return {s:((Date.now()-t0)/1000).toFixed(1),code:t("code"),koord:t("koord"),lage:t("lage"),bild:!document.getElementById("bild").hidden,legende:t("legende")}`);
 const suche = t => js(`const e=document.getElementById("ein"); e.value=${JSON.stringify(t)}; e.dispatchEvent(new Event("input")); const vor=document.getElementById("aus").innerText; document.getElementById("suche").requestSubmit(); return {vor, nach:document.getElementById("aus").innerText}`);
 const breit = () => js(`const d=document.documentElement; return d.scrollWidth+"/"+d.clientWidth+", Schild "+[...document.querySelectorAll(".schild b")].map(b=>{const r=document.createRange(); r.selectNodeContents(b); return Math.round(r.getBoundingClientRect().width)+"/"+b.clientWidth}).join(" ")`);
+/* IBAN-Seite, nur mit ausgedachten IBANs. Kopiertes landet in window.kopie, die echte Zwischenablage bleibt unberührt. */
+const URLI = "http://127.0.0.1:8799/iban/", MUSTER = "DE89 3704 0044 0532 0130 00", DREHER = "DE89 3704 0044 0523 0130 00", MEHRDEUTIG = "DE89 3704 0044 0532 0130 90";
+const gehIban = async u => { await geh(u); await js(`await navigator.serviceWorker.ready; await new Promise(r=>setTimeout(r,300)); navigator.clipboard.writeText=async t=>{window.kopie=t}`); };
+const iban = (t, z = "") => js(`const e=document.getElementById("ein"),a=document.getElementById("aus"); document.getElementById("zei").value=${JSON.stringify(z)}; e.value=${JSON.stringify(t)}; e.dispatchEvent(new Event("input")); const vor=a.innerText; document.getElementById("f").requestSubmit(); return {vor, nach:a.innerText, feld:e.value, marke:[...a.querySelectorAll(".da")].map(b=>b.textContent).join(""), ibans:[...a.querySelectorAll(".kasten")].map(k=>[...k.children].map(i=>i.textContent).join(" "))}`);
+const kopiere = n => js(`const b=document.querySelectorAll("#aus button")[${n}]; b.click(); await new Promise(r=>setTimeout(r,50)); return {kopie:window.kopie, knopf:b.textContent}`);
 let schlecht = 0; const soll = (n, b, w) => { if (!b) schlecht++; console.log((b ? "ok     " : "FEHLER ") + n + (b ? "" : "  " + JSON.stringify(w))); };
 try {
   await cdp("Page.enable"); await cdp("Runtime.enable"); await groesse(390); await recht("granted"); let r;
@@ -38,10 +43,23 @@ try {
   await cdp("Emulation.setUserAgentOverride", { userAgent: "Mozilla/5.0 (Linux; Android 15) Chrome/140 Mobile" }); await geh(URLB + "#NH3-T2B-SYX"); r = await js(`return [...document.querySelectorAll("#aus a")].map(a=>a.href)`); soll("Android bekommt Karten-App-Link", r[0].startsWith("geo:52.5163712,13.3776779") && r.length === 2, r);
   await gps(52.5163, 13.3777, 6);
   for (const [w, d] of [[320, false], [390, true], [1280, true]]) { await groesse(w, d); await geh(URLB + "#WWW-WWW-???"); await messe(); r = await breit(); soll("Breite " + w + " ohne Überlauf", r.split(",")[0].split("/").every((x, _, a) => x === a[0]) && r.split("Schild ")[1].split(" ").every(x => { const [a, b] = x.split("/").map(Number); return a <= b; }), r); await bild("d-" + w + (d ? "-dunkel" : "")); }
+  await groesse(390); await gehIban(URLI); const still = anfragen;
+  r = await iban(DREHER); soll("IBAN Zahlendreher: Stelle genannt und markiert, Eingabe bleibt stehen", r.vor === "" && /Stelle 15 und 16 waren vertauscht/.test(r.nach) && r.marke === "32" && r.ibans.join() === MUSTER && /0523/.test(r.feld), r); await bild("e-iban-dreher-390");
+  r = await kopiere(0); soll("IBAN kopieren", r.kopie === MUSTER && r.knopf === "Kopiert", r);
+  r = await iban(MEHRDEUTIG); soll("IBAN mehrdeutig: drei Möglichkeiten", r.ibans.length === 3 && r.ibans.includes(MUSTER) && /3 Möglichkeiten/.test(r.nach), r); await bild("f-iban-auswahl-390");
+  r = await iban(MEHRDEUTIG, "ax"); soll("Mit Patzerzeichen bleibt eine übrig", r.ibans.join() === MUSTER && !/Möglichkeiten/.test(r.nach), r);
+  r = await iban(DREHER, "AY"); soll("Falsche Patzerzeichen werden gemeldet", /Patzerzeichen passen zu keinem/.test(r.nach), r);
+  r = await iban(MUSTER); soll("Gültige IBAN: schon beim Tippen erkannt, Patzerzeichen genannt", /Kein Tippfehler/.test(r.vor) && /Patzerzeichen zu dieser IBAN sind AX/.test(r.nach), r); await bild("g-iban-gueltig-390");
+  r = await kopiere(1); soll("Patzerzeichen kopieren", r.kopie === "Patzerzeichen: AX" && r.knopf === "Kopiert", r);
+  r = await js(`const e=document.getElementById("ein"); e.value="89 3704 0044 05"; e.setSelectionRange(15,15); document.getElementById("frage").click(); return e.value`); soll("Taste für unleserliche Ziffer", r === "89 3704 0044 05?", r);
+  r = await iban('<img src=x onerror="window.xss=1">'); await warte(200); soll("IBAN-Eingabe wird nicht als HTML ausgeführt", !(await js("return window.xss||document.querySelector('#aus img')")), r);
+  r = await js(`return {speicher:localStorage.length+sessionStorage.length+document.cookie.length, adresse:location.href}`); soll("IBAN-Seite sendet und speichert nichts", anfragen === still && r.speicher === 0 && r.adresse === URLI, { ...r, anfragen: anfragen - still });
+  for (const [w, d] of [[320, false], [390, true], [1280, true]]) { await groesse(w, d); await gehIban(URLI); await iban(MEHRDEUTIG); r = await js(`const d=document.documentElement,e=document.getElementById("ein"); return {seite:[d.scrollWidth,d.clientWidth], feld:[e.scrollWidth,e.clientWidth], kasten:Math.min(...[...document.querySelectorAll(".kasten b")].map(b=>b.offsetWidth/parseFloat(getComputedStyle(b).fontSize)))}`); soll("IBAN-Seite: Breite " + w + " ohne Überlauf", r.seite[0] === r.seite[1] && r.seite[1] <= w && r.feld[0] <= r.feld[1] && r.kasten > 1.15, r); await bild("h-iban-" + w + (d ? "-dunkel" : "")); }
   // Offline: Server wirklich beenden, HTTP-Cache leeren, neu öffnen
   await cdp("Network.enable"); await cdp("Network.clearBrowserCache"); server.closeAllConnections(); await new Promise(r => server.close(r)); const vorher = anfragen;
   let tot = false; try { await fetch(URLB); } catch { tot = true; } soll("Server ist wirklich aus", tot, "");
   await gps(47.4211, 10.9853, 5); await geh(URLB + "?quelle=symbol"); r = await messe(); soll("Offline: Seite lädt und misst", r.code === "0WN-HTY-GZP", r);
   r = await suche("NH3-T2B-SY"); soll("Offline: Reparatur geht", /gefehlt/.test(r.nach), r); soll("Keine Anfrage am Server vorbei", anfragen === vorher, anfragen - vorher);
+  await geh(URLI + "?quelle=symbol"); r = await iban(DREHER); soll("Offline: IBAN-Seite lädt und repariert", r.ibans.join() === MUSTER && await js(`return !document.getElementById("netz").hidden`), r);
   soll("Keine Fehler in der Konsole", konsole.length === 0, konsole);
 } catch (e) { schlecht++; console.log("ABBRUCH", e); } finally { try { await cdp("Browser.close"); } catch {} chrome.kill(); server.close?.(() => {}); console.log(schlecht ? schlecht + " Fehler" : "Browsertest bestanden"); await warte(800); try { fs.rmSync(PROFIL, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 }); } catch {} process.exit(schlecht ? 1 : 0); }

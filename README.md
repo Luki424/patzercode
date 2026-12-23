@@ -82,6 +82,10 @@ ortscode::Ort o = ortscode::decode("NH3-T2B-SXY");
 Nur Nummern ohne Orte: `patzercode.h` mit `patzer::encode` und `patzer::decode`. Das Beispiel „Ortscode“ probiert alles im seriellen Monitor aus.
 `npm run test:cpp` vergleicht fast 200.000 Eingaben mit der JavaScript-Fassung und braucht g++ oder clang++. Übersetzt wird bei jeder Änderung auch für ESP32 und ESP32-C3.
 
+## IBAN-Retter: findet den Tippfehler in deiner IBAN
+
+Dasselbe Prinzip für eine Nummer, die jeder schon hat: **[Seite öffnen](https://luki424.github.io/patzercode/iban/)**. Bei einer falschen Ziffer bleibt in 84 % der Fälle genau eine Lösung übrig, mit zwei freiwilligen Patzerzeichen auf der Rechnung praktisch immer. Alles läuft auf dem Gerät. Einzelheiten und Grenzen: [IBAN.md](IBAN.md).
+
 ## Grenzen
 
 - **Die Korrektur immer zur Bestätigung anzeigen.** Zwei beliebige falsche Zeichen werden fast immer als `unklar` erkannt, aber in etwa 5 von 100.000 Fällen falsch repariert.
