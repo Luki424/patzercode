@@ -1,6 +1,6 @@
 /* Hält die Ortscode-Seite auf dem Gerät vor, damit sie ohne Internet läuft.
  * KENNUNG ist die Prüfsumme der Dateien. Nach jeder Änderung nennt "npm test" den neuen Wert. */
-var KENNUNG = "193eccb463";
+var KENNUNG = "ca36cc62d3";
 var DATEIEN = ["./", "../patzercode.js", "../ortscode.js", "manifest.webmanifest", "icon.svg", "icon-192.png", "icon-512.png"];
 var ART = "patzercode-ort-", LAGER = ART + KENNUNG;
 

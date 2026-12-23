@@ -37,7 +37,7 @@ try {
   await geh(URLB + "#%E0%A4%A"); soll("Kaputter Link stürzt nicht ab", (await js(`return !!document.getElementById("suche").onsubmit`)), "");
   await cdp("Emulation.setUserAgentOverride", { userAgent: "Mozilla/5.0 (Linux; Android 15) Chrome/140 Mobile" }); await geh(URLB + "#NH3-T2B-SYX"); r = await js(`return [...document.querySelectorAll("#aus a")].map(a=>a.href)`); soll("Android bekommt Karten-App-Link", r[0].startsWith("geo:52.5163712,13.3776779") && r.length === 2, r);
   await gps(52.5163, 13.3777, 6);
-  for (const [w, d] of [[320, false], [390, true], [1280, true]]) { await groesse(w, d); await geh(URLB + "#ZZZ-ZZZ-3E9"); await messe(); r = await breit(); soll("Breite " + w + " ohne Überlauf", r.split(",")[0].split("/").every((x, _, a) => x === a[0]) && r.split("Schild ")[1].split(" ").every(x => { const [a, b] = x.split("/").map(Number); return a <= b; }), r); await bild("d-" + w + (d ? "-dunkel" : "")); }
+  for (const [w, d] of [[320, false], [390, true], [1280, true]]) { await groesse(w, d); await geh(URLB + "#WWW-WWW-???"); await messe(); r = await breit(); soll("Breite " + w + " ohne Überlauf", r.split(",")[0].split("/").every((x, _, a) => x === a[0]) && r.split("Schild ")[1].split(" ").every(x => { const [a, b] = x.split("/").map(Number); return a <= b; }), r); await bild("d-" + w + (d ? "-dunkel" : "")); }
   // Offline: Server wirklich beenden, HTTP-Cache leeren, neu öffnen
   await cdp("Network.enable"); await cdp("Network.clearBrowserCache"); server.closeAllConnections(); await new Promise(r => server.close(r)); const vorher = anfragen;
   let tot = false; try { await fetch(URLB); } catch { tot = true; } soll("Server ist wirklich aus", tot, "");

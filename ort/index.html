@@ -21,7 +21,7 @@ h1,h2{font-family:var(--din);line-height:1.1;margin:0 0 6px;font-weight:700}
 h1{font-size:30px}h2{font-size:25px}
 p{margin:0 0 16px;max-width:58ch}
 .schild{container-type:inline-size;background:var(--gelb);color:var(--schwarz);border:6px solid var(--gelb);border-radius:16px;box-shadow:inset 0 0 0 3px var(--schwarz);padding:20px 14px 16px;margin:0 0 16px;text-align:center}
-.schild b{display:block;font:700 min(14.5cqi,80px)/1.1 var(--din);white-space:nowrap;font-variant-numeric:tabular-nums}
+.schild b{display:block;font:700 calc(min(14.5cqi,80px)*var(--k,1))/1.1 var(--din);white-space:nowrap;font-variant-numeric:tabular-nums}
 .schild span{display:block;margin-top:8px;font-size:16px}
 .schild.ende{background:linear-gradient(to top right,transparent calc(50% - 5px),#d3222a calc(50% - 5px),#d3222a calc(50% + 5px),transparent calc(50% + 5px)),var(--gelb) border-box}
 .b{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 16px}
@@ -153,6 +153,12 @@ function zeigWeg() {
   w.innerHTML = '<div class="weg"><svg viewBox="-26 -26 52 52" aria-hidden="true"><circle r="24.5" fill="none" stroke="currentColor" stroke-width="2"/><path d="M0-19 11 14 0 7-11 14Z" fill="currentColor" transform="rotate(' + r.grad.toFixed(0) + ')"/></svg><div><strong></strong><small>Luftlinie von deinem gemessenen Standort, Norden ist oben</small></div></div>';
   w.querySelector("strong").textContent = strecke(Math.max(r.meter, 10)) + " nach " + r.richtung;
 }
+
+/* Breite Buchstaben oder Ersatzschriften: Schrift verkleinern, bis der Code ins Schild passt. */
+function passe() { document.querySelectorAll(".schild b").forEach(b => { b.style.setProperty("--k", 1); const r = document.createRange(); r.selectNodeContents(b);
+  const w = r.getBoundingClientRect().width; if (w > b.clientWidth) b.style.setProperty("--k", (b.clientWidth / w * .98).toFixed(3)); }); }
+new MutationObserver(passe).observe(document.querySelector("main"), { childList: true, characterData: true, subtree: true });
+addEventListener("resize", passe); passe();
 
 $("messen").onclick = messen;
 $("kopieren").onclick = async e => { const b = e.currentTarget; try { await navigator.clipboard.writeText($("code").textContent); b.textContent = "Kopiert"; } catch (_) { b.textContent = "Kopieren gesperrt"; } setTimeout(() => b.textContent = "Code kopieren", 2000); };
