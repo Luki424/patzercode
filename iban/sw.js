@@ -1,6 +1,6 @@
 /* Hält die IBAN-Seite auf dem Gerät vor, damit sie ohne Internet läuft.
  * KENNUNG ist die Prüfsumme der Dateien. Nach jeder Änderung nennt "npm test" den neuen Wert. */
-var KENNUNG = "dd3e6e8eae";
+var KENNUNG = "c7dd610d9b";
 var DATEIEN = ["./", "../kontopruefung.js", "../bankliste.js", "../ibanretter.js", "manifest.webmanifest", "icon.svg", "icon-192.png", "icon-512.png"];
 var ART = "patzercode-iban-", LAGER = ART + KENNUNG;
 

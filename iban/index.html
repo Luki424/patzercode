@@ -25,7 +25,7 @@ label{display:block;margin:0 0 6px;color:var(--sub)}
 .eingabe{display:flex;align-items:stretch;border:2px solid var(--ink);border-radius:10px;background:var(--feld);margin:0 0 12px;overflow:hidden}
 .eingabe:focus-within{outline:3px solid var(--stift);outline-offset:3px}
 .eingabe span{display:flex;align-items:center;padding:0 0 0 12px;font:700 clamp(16px,4.5vw,23px)/1.2 var(--ziffer);color:var(--sub)}
-.eingabe input{flex:1;min-height:56px;padding:4px 6px;border:0;outline:0;background:transparent;color:inherit;font:700 clamp(16px,4.5vw,23px)/1.2 var(--ziffer);font-variant-numeric:tabular-nums}
+.eingabe input{flex:1;min-height:56px;padding:4px 6px;border:0;outline:0;background:transparent;color:inherit;font:700 calc(clamp(16px,4.5vw,23px)*var(--k,1))/1.2 var(--ziffer);font-variant-numeric:tabular-nums}
 .eingabe button{border:0;border-left:2px solid var(--ink);border-radius:0;font-size:22px;padding:0 15px}
 .eingabe button:focus-visible{outline-offset:-5px}
 .zeile{display:flex;align-items:center;gap:10px;margin:0 0 16px}
@@ -92,12 +92,15 @@ function zeige(r) {
   const viele = r.vorschlaege.length > 1;
   aus.replaceChildren(...(viele ? [el("p", {}, el("strong", { textContent: r.vorschlaege.length + " Möglichkeiten, die wahrscheinlichste zuerst." }), " Vergleiche die markierten Stellen mit der Vorlage.")] : []), ...hinweise(r),
     ...r.vorschlaege.map(v => el("div", { className: "beleg" }, el("h2", { textContent: v.grund }), kasten(v.iban, v.stellen), el("p", { textContent: v.bank }), el("p", { textContent: "Steht das so auf der Vorlage? Sieh dir " + vergleiche(v) + " an." }), el("div", { className: "b" }, kopierknopf(v.iban, "Stimmt, IBAN kopieren"))))); }
+/* Ersatzschriften sind breiter: Schrift im Feld verkleinern, bis die ganze IBAN zu sehen ist. */
+function passe() { const e = $("ein"); e.style.setProperty("--k", 1); if (e.scrollWidth > e.clientWidth) e.style.setProperty("--k", Math.max(.7, (e.clientWidth - 12) / (e.scrollWidth - 12) * .98).toFixed(3)); }
+addEventListener("resize", passe);
 $("f").onsubmit = e => { e.preventDefault(); zeige(ibanretter.pruefe($("ein").value, $("zei").value)); $("aus").scrollIntoView({ block: "nearest" }); };
 /* Schon beim Tippen nur melden, wenn alles stimmt. Sonst würde jede halbe IBAN als Fehler gelten. */
 $("ein").oninput = $("zei").oninput = () => { if (/^\s*DE\s*\d/i.test($("ein").value)) $("ein").value = $("ein").value.replace(/^\s*DE\s*/i, "");   // DE steht schon davor
-  const r = ibanretter.pruefe($("ein").value, $("zei").value); if (r.status === "ok") zeige(r); else $("aus").replaceChildren(); };
-$("frage").onclick = () => { const e = $("ein"), a = e.selectionStart ?? e.value.length; e.setRangeText("?", a, e.selectionEnd ?? a, "end"); e.focus(); $("aus").replaceChildren(); };
-$("leer").onclick = () => { $("ein").value = $("zei").value = ""; $("aus").replaceChildren(); $("ein").focus(); };
+  passe(); const r = ibanretter.pruefe($("ein").value, $("zei").value); if (r.status === "ok") zeige(r); else $("aus").replaceChildren(); };
+$("frage").onclick = () => { const e = $("ein"), a = e.selectionStart ?? e.value.length; e.setRangeText("?", a, e.selectionEnd ?? a, "end"); passe(); e.focus(); $("aus").replaceChildren(); };
+$("leer").onclick = () => { $("ein").value = $("zei").value = ""; passe(); $("aus").replaceChildren(); $("ein").focus(); };
 const alt = new Date().toLocaleDateString("sv") > ibanretter.bis;
 $("liste").textContent = "Bankliste: Quelle Deutsche Bundesbank, gültig vom " + tag(ibanretter.stand) + " bis " + tag(ibanretter.bis) + "." + (alt ? " Sie ist abgelaufen, neue Banken fehlen vielleicht." : ""); if (alt) $("liste").className = "warn";
 if ("serviceWorker" in navigator && isSecureContext) { navigator.serviceWorker.register("sw.js").catch(() => {}); navigator.serviceWorker.ready.then(() => { $("netz").textContent = "Die Seite ist auf diesem Gerät gespeichert und läuft jetzt auch ohne Internet."; $("netz").hidden = false; }); }
