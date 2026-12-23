@@ -2,7 +2,7 @@
 
 ## Alphabet
 `0123456789ABCDEFGHJKMNPQRSTVWXYZ`. Der Wert eines Zeichens ist seine Position, von 0 bis 31.
-Beim Einlesen gilt: Groß- und Kleinschreibung egal, `O` wird `0`, `I` und `L` werden `1`, `U` wird `V`. Leerzeichen, `-`, `_`, `.` und `/` werden entfernt.
+Beim Einlesen gilt: Groß- und Kleinschreibung egal, `O` wird `0`, `I` und `L` werden `1`, `U` wird `V`. Leerzeichen, `-`, `–`, `_`, `.` und `/` werden entfernt. Jedes andere Zeichen gilt als unleserlich, genau wie `?`.
 
 ## Aufbau
 Neun Werte `v1` bis `v9`: sechs Nutzzeichen, dann drei Prüfzeichen. Ausgabe als `XXX-XXX-XXX`.

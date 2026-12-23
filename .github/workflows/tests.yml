@@ -20,6 +20,19 @@ jobs:
           node-version: 24
       - run: npm test
 
+  cpp:
+    name: C++ gegen JavaScript
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - run: npm run test:cpp
+        env:
+          CXXFLAGS: -fsanitize=address,undefined -fno-sanitize-recover=all
+
   seite:
     name: Ortscode-Seite in Chrome, auch offline
     runs-on: ubuntu-latest

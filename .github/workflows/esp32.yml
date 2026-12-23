@@ -1,0 +1,26 @@
+name: ESP32
+
+on:
+  push:
+    paths: ["src/**", "examples/**", "library.properties", ".github/workflows/esp32.yml"]
+  pull_request:
+    paths: ["src/**", "examples/**", "library.properties", ".github/workflows/esp32.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  ARDUINO_BOARD_MANAGER_ADDITIONAL_URLS: https://espressif.github.io/arduino-esp32/package_esp32_index.json
+
+jobs:
+  uebersetzen:
+    name: Beispiel für ESP32 und ESP32-C3 übersetzen
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: arduino/setup-arduino-cli@v2
+      - run: arduino-cli core update-index && arduino-cli core install esp32:esp32@3.3.12
+      - run: arduino-cli compile -b esp32:esp32:esp32 --warnings all --library . examples/Ortscode
+      - run: arduino-cli compile -b esp32:esp32:esp32c3 --warnings all --library . examples/Ortscode

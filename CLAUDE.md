@@ -6,17 +6,19 @@
 ## Stand
 - `patzercode.js` ist die Referenz, `SPEC.md` beschreibt das Format, `index.html` ist die Testseite.
 - `ortscode.js` macht aus Koordinaten in Deutschland einen Patzercode und zurück, `ort/` ist die Seite dazu (GPS, offline über `ort/sw.js`).
+- `src/` ist dieselbe Rechnung in C++ als Arduino-Bibliothek (`library.properties`, Beispiel in `examples/Ortscode`). `npm run test:cpp` vergleicht sie mit der JavaScript-Referenz und braucht g++ oder clang++ (oder `CXX`).
 - `npm test` muss immer grün sein. Es braucht nur Node, keine Pakete.
 - `npm run test:seite` prüft die Ortscode-Seite samt Offline-Betrieb und braucht ein installiertes Chrome.
-- Beides läuft bei jedem Push über GitHub Actions (`.github/workflows/tests.yml`).
+- Alle drei laufen bei jedem Push über GitHub Actions (`tests.yml`). Änderungen am C++-Teil übersetzt `esp32.yml` zusätzlich für ESP32 und ESP32-C3.
 - `werkzeuge/suche.py` hat die Gewichte gefunden (Zufallssuche mit Zeitlimit).
 
 ## Regeln
 - Gewichte, Alphabet und Prüfwerte nicht ändern, ohne die Versionsnummer zu erhöhen. Bereits gedruckte Codes würden sonst ungültig.
 - Dasselbe gilt für Gebiet und Raster des Ortscodes.
 - Nach jeder Änderung an der Ortscode-Seite, `patzercode.js` oder `ortscode.js` die `KENNUNG` in `ort/sw.js` erneuern, sonst behalten Handys die alte Fassung. `npm test` nennt den neuen Wert.
+- Änderungen an der Rechnung immer in JavaScript und C++ zugleich, die Version steht in `package.json` und `library.properties`.
 - Keine Aussage in der README ohne Test oder Quelle. `test.js` prüft die Quoten aus der README.
 - Korrekturen immer zur Bestätigung anzeigen, nie stillschweigend übernehmen.
 
 ## Nächste Schritte
-1. Umsetzung in C++ für ESP32 mit denselben Prüfwerten, auch für den Ortscode.
+1. `examples/Ortscode` auf einem echten ESP32 ausprobieren, bisher ist es nur übersetzt.

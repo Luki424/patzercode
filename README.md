@@ -63,6 +63,25 @@ ortscode.decode("NH3-T2B-SXY");
 
 `npm test` prüft die Rechnung, `npm run test:seite` die Seite samt Offline-Betrieb in einem installierten Chrome.
 
+## ESP32 und Arduino
+
+In `src/` liegt dieselbe Rechnung in C++ ab C++11, ohne Heap und ohne weitere Bibliotheken.
+
+Installieren: hier auf GitHub „Code“ und „Download ZIP“ wählen, dann in der Arduino IDE „Sketch“, „Bibliothek einbinden“, „.ZIP-Bibliothek hinzufügen“.
+
+```cpp
+#include <ortscode.h>
+
+char code[12];
+ortscode::encode(52.5163, 13.3777, code);             // "NH3-T2B-SYX"
+
+ortscode::Ort o = ortscode::decode("NH3-T2B-SXY");
+// o.status == patzer::Status::repariert, o.code, o.grund, o.breite(), o.laenge()
+```
+
+Nur Nummern ohne Orte: `patzercode.h` mit `patzer::encode` und `patzer::decode`. Das Beispiel „Ortscode“ probiert alles im seriellen Monitor aus.
+`npm run test:cpp` vergleicht fast 200.000 Eingaben mit der JavaScript-Fassung und braucht g++ oder clang++. Übersetzt wird bei jeder Änderung auch für ESP32 und ESP32-C3.
+
 ## Grenzen
 
 - **Die Korrektur immer zur Bestätigung anzeigen.** Zwei beliebige falsche Zeichen werden fast immer als `unklar` erkannt, aber in etwa 5 von 100.000 Fällen falsch repariert.
