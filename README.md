@@ -86,6 +86,10 @@ Nur Nummern ohne Orte: `patzercode.h` mit `patzer::encode` und `patzer::decode`.
 
 Dasselbe Prinzip für eine Nummer, die jeder schon hat: **[Seite öffnen](https://luki424.github.io/patzercode/iban/)**. Bei einer falschen Ziffer bleibt in 84 % der Fälle genau eine Lösung übrig, mit zwei freiwilligen Patzerzeichen auf der Rechnung praktisch immer. Ganze Listen prüft die Seite auch auf einmal, zum Beispiel für den Verein. Alles läuft auf dem Gerät. Einzelheiten und Grenzen: [IBAN.md](IBAN.md).
 
+## Physik-Veto: Kann das überhaupt stimmen?
+
+Eine Powerbank mit 100.000 mAh, die nur ein Kilo wiegt? Mit handelsüblicher Technik nicht machbar. **[„Stimmt das?“ öffnen](https://luki424.github.io/patzercode/stimmt/)**: ein Feld für Angebote, IBANs, Befundcodes und Ortscodes. Der Befundcode packt die Rechnung in neun Zeichen zum Weitersagen. Regeln, Belege und Grenzen: [PHYSIK.md](PHYSIK.md).
+
 ## Grenzen
 
 - **Die Korrektur immer zur Bestätigung anzeigen.** Zwei beliebige falsche Zeichen werden fast immer als `unklar` erkannt, aber in etwa 5 von 100.000 Fällen falsch repariert.

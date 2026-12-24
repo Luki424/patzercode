@@ -1,4 +1,4 @@
-/* Holt die aktuelle Bankleitzahlendatei der Bundesbank, schreibt bankliste.js neu und erneuert die KENNUNG in iban/sw.js.
+/* Holt die aktuelle Bankleitzahlendatei der Bundesbank, schreibt bankliste.js neu und erneuert die KENNUNG in iban/sw.js und stimmt/sw.js.
  * Aufruf: node werkzeuge/bankliste.mjs            (lädt von bundesbank.de)
  *         node werkzeuge/bankliste.mjs DATEI.csv 2026-12-07 2027-03-07   (nimmt eine schon geladene Datei samt Gültigkeit)
  * Neue Listen gelten ab dem Montag nach dem ersten Samstag im März, Juni, September und Dezember. */

@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "description": "Kurzer Code, der menschliche Tipp- und Hörfehler selbst repariert",
   "main": "patzercode.js",
-  "scripts": { "test": "node test.js && node test-ort.js && node test-iban.js", "test:cpp": "node test-cpp.js", "test:seite": "node werkzeuge/browsertest.mjs" },
+  "scripts": { "test": "node test.js && node test-ort.js && node test-iban.js && node test-physik.js", "test:cpp": "node test-cpp.js", "test:seite": "node werkzeuge/browsertest.mjs" },
   "license": "MIT",
   "private": true
 }

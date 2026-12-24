@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Stimmt das?</title>
+<meta name="description" content="Prüft Produktangaben gegen die Physik, IBANs auf Tippfehler, Befundcodes und Ortscodes. Läuft nur auf deinem Gerät, auch ohne Internet.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self'; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="theme-color" content="#00a86b" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#00613e" media="(prefers-color-scheme: dark)">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#04140d);--ink:light-dark(#0b0f0d,#f0f7f3);--kopf:light-dark(#00a86b,#00613e);--kopfink:light-dark(#04140d,#f0f7f3);--rosa:light-dark(#ffd6e0,#40202a);--feld:light-dark(#fff,#04140d);--rot:light-dark(#b3122f,#ff9db0);--gruen:light-dark(#006b45,#5fe0ab);--gelb:light-dark(#7a5200,#ffd37a);--marke:light-dark(#ffe25c,#7a6100)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.5 system-ui,sans-serif;overflow-x:clip}
+section{padding:clamp(24px,5vw,52px) max(5vw,16px)}
+section>div{max-width:760px;margin:auto}
+h1,h2,h3{font-weight:800;line-height:1.08;margin:0}
+p{margin:0 0 12px;max-width:62ch}
+button{font-family:inherit;font-size:16px;font-weight:600;line-height:1.2;min-height:46px;padding:9px 16px;border:2px solid currentColor;border-radius:8px;background:transparent;color:inherit;cursor:pointer}
+:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.kopf{background:var(--kopf);color:var(--kopfink)}
+.kopf h1{font-size:clamp(34px,8vw,52px);margin-bottom:8px}
+.kopf label{display:block;font-size:18px;margin-bottom:14px}
+textarea{display:block;width:100%;min-height:84px;padding:14px 16px;border:0;border-radius:8px;background:var(--feld);color:var(--ink);font-family:inherit;font-size:19px;font-weight:600;line-height:1.4;resize:vertical}
+.b{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.kopf .los{background:var(--kopfink);color:var(--kopf);border-color:var(--kopfink)}
+.bsp{margin-top:18px}.bsp p{margin:0 0 -4px;font-size:15px}.bsp .b{flex-wrap:nowrap;overflow-x:auto;padding:4px 4px 10px;margin-inline:-4px}.bsp button{flex:none;font-size:15px}
+</style>
+<section class="kopf"><div>
+<h1>Stimmt das?</h1>
+<label for="ein">Füge ein Angebot, eine IBAN oder einen Code ein. Das Feld erkennt selbst, was es ist.</label>
+<textarea id="ein" autocomplete="off" autocorrect="off" spellcheck="false"></textarea>
+<div class="b"><button class="los" id="los">Prüfen</button><button id="leer">Leeren</button></div>
+<div class="bsp"><p>Beispiele</p><div class="b" id="bsp"></div></div>
+</div></section>
+<style>
+.aus{background:var(--rosa)}
+.st{display:inline-block;font-weight:800;font-size:clamp(26px,7vw,40px);line-height:1.05;padding:10px 16px;border:5px solid currentColor;border-radius:10px;transform:rotate(-2deg);margin:4px 0 20px}
+.s0{color:var(--ink)}.s1{color:var(--gruen)}.s2{color:var(--gelb)}.s3{color:var(--rot)}
+.aus p{font-size:18px}
+.kasten{display:flex;flex-wrap:wrap;gap:8px 10px;font-weight:800;font-size:clamp(17px,5.4vw,24px);font-variant-numeric:tabular-nums;margin:0 0 14px}
+.kasten i{display:flex;font-style:normal}.kasten b{display:grid;place-items:center;width:1.25em;height:1.7em;background:var(--feld);box-shadow:inset 0 0 0 1px var(--ink)}
+.kasten .da{background:var(--marke)}
+.code{font-weight:800;font-size:clamp(24px,7vw,34px);font-variant-numeric:tabular-nums;white-space:nowrap}
+.wahl{margin-top:26px}.wahl h3{font-size:20px;margin-bottom:8px}
+.aus a,.wie a{color:inherit;font-weight:600}
+</style>
+<section class="aus"><div id="aus" aria-live="polite"></div></section>
+<style>
+.wie h2{font-size:28px;margin-bottom:18px}
+dl{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:22px 32px;margin:0 0 22px}
+dt{font-weight:800;font-size:19px}dd{margin:2px 0 0}
+</style>
+<section class="wie"><div>
+<h2>Vier Prüfer, ein Feld</h2>
+<dl>
+<div><dt>Physik-Veto</dt><dd>Rechnet nach, ob Lumen, Akkukapazität oder Solarleistung überhaupt möglich sind.</dd></div>
+<div><dt>Befundcode</dt><dd>Packt die Rechnung in neun Zeichen. Wer den Code eingibt, sieht dieselbe Rechnung, ohne Datenbank.</dd></div>
+<div><dt>IBAN-Retter</dt><dd>Zeigt, welche Stelle einer deutschen IBAN falsch getippt ist.</dd></div>
+<div><dt>Ortscode</dt><dd>Neun Zeichen für jeden Ort in Deutschland, auf etwa 27 mal 20 Meter genau.</dd></div>
+</dl>
+<p>Alles rechnet auf deinem Gerät. Deine Eingaben werden nicht gesendet und nicht gespeichert.</p>
+<p>„Möglich“ heißt nicht „wahr“: Kleine Übertreibungen erkennt die Rechnung nicht. Vorschläge zur IBAN immer mit der Vorlage vergleichen.</p>
+<p id="quelle"></p>
+<p id="netz" hidden></p>
+<p><a href="https://github.com/Luki424/patzercode">Quelltext, Grenzwerte und Grenzen auf GitHub</a></p>
+</div></section>
+<script src="../patzercode.js"></script>
+<script src="../ortscode.js"></script>
+<script src="../kontopruefung.js"></script>
+<script src="../bankliste.js"></script>
+<script src="../ibanretter.js"></script>
+<script src="../physikveto.js"></script>
+<script src="../befundcode.js"></script>
+<script>
+{
+const $ = i => document.getElementById(i), el = (n, e, ...k) => { const x = Object.assign(document.createElement(n), e); x.append(...k); return x; }, p = (...t) => el("p", {}, ...t);
+const stempel = (t, s) => el("div", { className: "st s" + s, textContent: t });
+const knopf = (was, text) => el("button", { textContent: was, onclick: async e => { const b = e.currentTarget; try { await navigator.clipboard.writeText(text); b.textContent = "Kopiert"; } catch (_) { b.textContent = "Kopieren gesperrt"; } setTimeout(() => b.textContent = was, 1800); } });
+const URTEIL = ["Fehlt noch etwas", "Möglich", "Fragwürdig", "Unmöglich"];
+
+/* Was ist es? Ein genannter Befund zählt immer, dann Einheiten, denn ein Angebot kann alles Mögliche enthalten. */
+const BEFUND = /\bbefund(?:code)?\s*:?\s*([0-9a-z?]{2,4}(?:[-– ]?[0-9a-z?]{2,4}){2})\s*\.?\s*$/i;
+function erkenne(t) {
+  if (BEFUND.test(t)) return "befund";
+  if (/\d\s*(mah|ah|k?wh|k?wattstunden|lumens?|lm|k?watt|k?w)(?![a-zäöü])/i.test(t)) return "angebot";
+  const m = t.match(/^\s*(befund(?:code)?|ort(?:scode)?)\s*:?\s*(\S.*)$/i); if (m) return /^b/i.test(m[1]) ? "befund" : "ort";
+  const k = t.replace(/^\s*IBAN\s*:?/i, "").replace(/[\s\-.]/g, "");
+  if (/^(DE)?[\dOILSBZG?]{17,22}$/i.test(k) || /^DE/i.test(k) && k.length > 11) return "iban";
+  return /^[0-9A-Z?]{8,10}$/i.test(k) && /[\d?]/.test(k) ? "code" : "nichts"; }
+const ohneWort = t => BEFUND.test(t) ? t.match(BEFUND)[1] : t.replace(/^\s*(befund(?:code)?|ort(?:scode)?)\s*:?/i, "").trim();
+
+function physik(t) {
+  const r = physikveto.pruefe(t), o = [stempel(URTEIL[r.stufe], r.stufe), ...r.saetze.map(s => p(s))]; const c = befundcode.aus(r);
+  if (c && r.stufe !== 0) { const kurz = "Physik-Veto: " + r.saetze[0] + " Befund " + c; o.push(el("div", { className: "wahl" }, el("h3", { textContent: "Zum Weitergeben" }), el("div", { className: "code", textContent: c }), p("Der Code enthält die Rechnung selbst. Am Telefon durchsagen oder in eine Beschwerde schreiben."), el("div", { className: "b" }, knopf("Satz mit Code kopieren", kurz)))); }
+  return o; }
+function gerettet(r) { return r.status === "repariert" ? [p(r.grund + ". Gemeint ist ", el("strong", { textContent: r.code }), ".")] : []; }
+function befund(t, still) { const r = befundcode.lies(t); if (r.status === "unklar") return still ? null : [stempel("Nicht lesbar", 0), p(r.grund.charAt(0).toUpperCase() + r.grund.slice(1) + ". Bitte noch einmal nachfragen.")];
+  return [stempel(URTEIL[r.befund.stufe], r.befund.stufe), ...gerettet(r), p(el("strong", { textContent: r.text })), ...r.befund.saetze.map(s => p(s))]; }
+function ort(t) { const r = ortscode.decode(t); if (r.status === "unklar") return [stempel("Nicht lesbar", 0), p(r.grund.charAt(0).toUpperCase() + r.grund.slice(1) + ". Bitte noch einmal nachfragen.")];
+  const z = x => x.toLocaleString("de-DE", { minimumFractionDigits: 5, maximumFractionDigits: 5 });
+  return [stempel(r.status === "ok" ? "Gültiger Ort" : "Repariert", r.status === "ok" ? 1 : 2), ...gerettet(r), p(z(r.breite) + "° Nord, " + z(r.laenge) + "° Ost"), p(el("a", { href: "https://www.openstreetmap.org/?mlat=" + r.breite + "&mlon=" + r.laenge + "#map=18/" + r.breite + "/" + r.laenge, target: "_blank", rel: "noopener", textContent: "Auf der Karte ansehen" }))]; }
+function kasten(iban, st) { let n = 0; const k = el("div", { className: "kasten", role: "img", ariaLabel: iban }); for (const g of iban.split(" ")) k.append(el("i", {}, ...[...g].map(c => el("b", { textContent: c, className: st.includes(++n) ? "da" : "" })))); return k; }
+function iban(t) { const r = ibanretter.pruefe(t), h = (r.hinweise || []).map(x => p(x + "."));
+  if (r.status === "unklar") return [stempel("Nicht lösbar", 0), p(r.grund + ".")];
+  if (r.status === "ok") return [stempel(r.zweifel ? "Genau hinsehen" : "Kein Tippfehler", r.zweifel ? 2 : 1), kasten(r.iban, []), p(r.bank || "Bank unbekannt"), ...h, ...(r.zweifel ? [] : [p("Patzerzeichen für deine Rechnung: ", el("strong", { textContent: ibanretter.patzerzeichen(r.iban) }))])];
+  return [stempel("Tippfehler", 2), ...h, ...(r.vorschlaege.length > 1 ? [p(r.vorschlaege.length + " Möglichkeiten, die wahrscheinlichste zuerst.")] : []), ...r.vorschlaege.flatMap(v => [p(el("strong", { textContent: v.grund })), kasten(v.iban, v.stellen), p(v.bank + ". Vergleiche die markierten Stellen mit der Vorlage.")])]; }
+
+function pruefe() {
+  const t = $("ein").value.trim(), art = t ? erkenne(t) : "leer"; let o;
+  if (art === "leer") o = [p("Füge oben etwas ein, dann steht hier das Urteil.")];
+  else if (art === "angebot") o = physik(t);
+  else if (art === "iban") o = iban(t);
+  else if (art === "befund") o = befund(ohneWort(t));
+  else if (art === "ort") o = ort(ohneWort(t));
+  else if (art === "code") { const b = befund(t, true), x = ort(t); o = b && x[0].textContent !== "Nicht lesbar" ? [p("Der Code passt zu zwei Dingen. Schreib „Befund“ oder „Ort“ davor, dann ist es eindeutig."), el("h3", { textContent: "Als Befund gelesen" }), ...b, el("div", { className: "wahl" }, el("h3", { textContent: "Als Ort gelesen" }), ...x)] : x; }
+  else o = [stempel("Kenne ich nicht", 0), p("Ich prüfe Angaben mit Lumen, mAh, Ah, Wh oder Watt, deutsche IBANs, Befundcodes und Ortscodes.")];
+  $("aus").replaceChildren(...o); }
+const B = [["Powerbank-Angebot", "Powerbank 100.000 mAh, Gewicht 1000 g"], ["Befund mit Tippfehler", "Befund 5K6-8YC-6YN"], ["IBAN mit Zahlendreher", "DE89 3704 0044 0523 0130 00"], ["Ort mit Tippfehler", "Ort NH3-T2B-SXY"], ["Taschenlampe", "LED-Taschenlampe, 100.000 Lumen, 50 W"], ["Solarpanel", "Solarpanel 600 W, 23 % Wirkungsgrad, 2,2 x 1,1 m"], ["LiFePO4-Akku", "LiFePO4-Batterie 12,8 V 100 Ah, 10,5 kg"], ["Ganzer Beipackzettel", "Powerbank 20.000 mAh, 74 Wh, Gewicht 346 g. Nur mit einem Netzteil ab 18 Watt laden. Nicht unter Kissen laden. Ist das Gehäuse gewölbt, nicht mehr benutzen. Trocken lagern, nie in den Hausmüll."]];
+$("bsp").append(...B.map(([n, t]) => el("button", { textContent: n, onclick: () => { $("ein").value = t; pruefe(); $("aus").scrollIntoView({ block: "nearest" }); } })));
+$("los").onclick = pruefe; $("leer").onclick = () => { $("ein").value = ""; pruefe(); $("ein").focus(); };
+$("quelle").textContent = "Bankliste: Quelle Deutsche Bundesbank, gültig bis " + ibanretter.bis.split("-").reverse().map(Number).join(".") + ".";
+$("ein").value = B[0][1]; pruefe();
+if ("serviceWorker" in navigator && isSecureContext) { navigator.serviceWorker.register("sw.js").catch(() => {}); navigator.serviceWorker.ready.then(() => { $("netz").textContent = "Die Seite ist auf diesem Gerät gespeichert und läuft jetzt auch ohne Internet."; $("netz").hidden = false; }); }
+}
+</script>
+</body>
+</html>
